@@ -149,7 +149,7 @@ h3{margin:18px 0 6px;font-size:15px;color:var(--sub);font-weight:600}
 <script>
 "use strict";
 /* ========= constants & helpers ========= */
-const APP_VERSION = "2026-12-08.17";
+const APP_VERSION = "2026-12-08.18";
 const LB = 0.45359237;
 const DB_NAME = "kintore-log", STORE = "kv", KEY = "state";
 const $ = (s, el=document) => el.querySelector(s);
@@ -800,7 +800,7 @@ document.addEventListener("click", async e => {
       if (!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(url)) return toast("Apps ScriptのURLを確認してください");
       const sy = ensureSync(); sy.url = url; sy.full = true; sy.hashes = {}; sy.error = null; await save(true); render(); syncNow(true); break; }
     case "syncNow": syncNow(true); break;
-    case "syncFull": if (!confirm("シートの記録を、このiPhoneの記録で丸ごと書き直します。よろしいですか？")) break; ensureSync().full = true; await save(true); syncNow(true); break;
+    case "syncFull": if (!confirm("アプリから送った記録を、このiPhoneの記録で書き直します（筋トレMemoなど、アプリ以外から入れた行は残ります）。よろしいですか？")) break; ensureSync().full = true; await save(true); syncNow(true); break;
     case "syncOff": if (!confirm("連携を解除しますか？（シートの記録は残ります）")) break; S.sync = { url: "", hashes: {}, full: true, last: null, error: null }; await save(true); render(); break;
     case "import": $("#fileIn").click(); break;
     case "csv": download(`kintore-${todayStr()}.csv`, csvText(), "text/csv"); break;

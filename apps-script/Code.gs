@@ -7,10 +7,13 @@
  *
  * シート「記録」に 1セット1行 で書き込みます。
  * 同じ記録（log_id）が再送されたときは、古い行を消して書き直します。
+ * 「出典」列が app の行だけをアプリが管理します。
+ * それ以外の行（筋トレMemoからの過去分など）は、アプリの「全件を送り直す」でも消えません。
  */
 
 const SHEET_NAME = "記録";
-const HEADERS = ["log_id", "日付", "部位", "種目", "セット", "重量", "単位", "回数", "重量kg", "推定1RM_kg", "更新日時"];
+const HEADERS = ["log_id", "日付", "部位", "種目", "セット", "重量", "単位", "回数", "重量kg", "推定1RM_kg", "更新日時", "出典"];
+const APP_SOURCE = "app";
 const LB = 0.45359237;
 
 function doPost(e) {
@@ -22,7 +25,7 @@ function doPost(e) {
     let written = 0, deleted = 0;
     (body.ops || []).forEach(function (op) {
       if (op.type === "replaceAll") {
-        clearData_(sheet);
+        deleted += clearAppRows_(sheet);
         const rows = [];
         (op.logs || []).forEach(function (log) { rows.push.apply(rows, toRows_(log)); });
         appendRows_(sheet, rows);
@@ -58,6 +61,8 @@ function getSheet_() {
   if (sheet.getLastRow() === 0) {
     sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight("bold");
     sheet.setFrozenRows(1);
+  } else if (sheet.getRange(1, HEADERS.length).getValues()[0][0] !== HEADERS[HEADERS.length - 1]) {
+    sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight("bold");
   }
   return sheet;
 }
@@ -68,7 +73,7 @@ function toRows_(log) {
     const kg = s.u === "lbs" ? s.w * LB : s.w;
     const rm = kg * (1 + s.reps / 40);
     return [log.logId, log.date, log.category || "", log.exercise, i + 1, s.w, s.u, s.reps,
-            Math.round(kg * 100) / 100, Math.round(rm * 100) / 100, now];
+            Math.round(kg * 100) / 100, Math.round(rm * 100) / 100, now, APP_SOURCE];
   });
 }
 
@@ -99,9 +104,22 @@ function deleteLog_(sheet, logId) {
   return n;
 }
 
-function clearData_(sheet) {
+// アプリが書いた行（出典が app、または旧版で出典が空）だけを消す
+function clearAppRows_(sheet) {
   const last = sheet.getLastRow();
-  if (last >= 2) sheet.deleteRows(2, last - 1);
+  if (last < 2) return 0;
+  const src = sheet.getRange(2, HEADERS.length, last - 1, 1).getValues();
+  let n = 0, i = src.length - 1;
+  while (i >= 0) {
+    const isApp = function (k) { return src[k][0] === APP_SOURCE || src[k][0] === "" || src[k][0] === undefined; };
+    if (isApp(i)) {
+      let j = i;
+      while (j - 1 >= 0 && isApp(j - 1)) j--;
+      sheet.deleteRows(j + 2, i - j + 1);
+      n += i - j + 1; i = j - 1;
+    } else i--;
+  }
+  return n;
 }
 
 function sortByDate_(sheet) {
