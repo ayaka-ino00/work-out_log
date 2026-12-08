@@ -72,7 +72,7 @@ table.sets td.del{width:36px;text-align:right}
 .unit{display:flex;background:var(--panel2);border-radius:12px;overflow:hidden;border:1px solid var(--line)}
 .unit button{padding:14px 10px;font-weight:700;color:var(--sub)}
 .unit button.on{background:var(--accent);color:var(--on-accent)}
-.stepper{display:flex;gap:6px;margin-top:6px}
+.stepper{display:flex;gap:6px;margin-top:8px}
 .stepper button{flex:1;padding:7px 0;border-radius:9px;background:var(--panel2);font-size:13px;color:var(--sub)}
 /* timer */
 .timer{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#1f2226;border-top:1px solid var(--line);
@@ -153,11 +153,12 @@ function defaultState(){
     ["バーベルスクワット","脚"],["バーベルRDL","脚"],["スミスRDL","脚"],["ブルガリアンスクワット","脚"],["レッグプレス","脚"],["レッグエクステンション","脚"],
     ["ヒップスラスト","脚"],["ヒップアブダクション","脚"],["ヒップアダクター（内転）","脚"],["フレンチケーブルプレス","腕"]
   ].map(([name, cat]) => newExercise(name, c(cat)));
-  return { app: "kintore-log", version: 2, categories: cats, exercises: ex, logs: [], settings: { lastBackup: null, backupDays: 14 } };
+  return { app: "kintore-log", version: 3, categories: cats, exercises: ex, logs: [], settings: { lastBackup: null, backupDays: 14 } };
 }
 const RENAME = { "ルーマニアンデッドリフト": "スミスRDL", "ヒップアダクター(内転)": "ヒップアダクター（内転）" };
 const OLD_DEFAULTS = ["ベンチプレス","ダンベルプレス","スクワット","ショルダープレス","サイドレイズ","アームカール","トライセプスエクステンション","クランチ"];
 function migrateState(st){
+  let changed = false;
   if ((st.version || 1) < 2) {
     // 名称の整理（同名がすでにあれば記録をまとめる）
     Object.entries(RENAME).forEach(([from, to]) => {
@@ -169,11 +170,17 @@ function migrateState(st){
     // 使っていない初期種目を外す
     const used = new Set(st.logs.map(l => l.exerciseId));
     st.exercises = st.exercises.filter(e => !(OLD_DEFAULTS.includes(e.name) && !used.has(e.id)));
-    st.version = 2; return true;
+    st.version = 2; changed = true;
   }
-  return false;
+  if (st.version < 3) {
+    st.exercises.forEach(e => { if (e.barKg === undefined) e.barKg = defaultBar(e.name); });
+    st.version = 3; changed = true;
+  }
+  return changed;
 }
-function newExercise(name, categoryId){ return { id: uid(), name, categoryId, repMin: 8, repMax: 12, incKg: 2.5, incLbs: 5, restSec: 90 }; }
+const defaultBar = name => /^スミス/.test(name) ? 11.4 : 0;
+function newExercise(name, categoryId){ return { id: uid(), name, categoryId, repMin: 8, repMax: 12, incKg: 2.5, incLbs: 5, restSec: 90, barKg: defaultBar(name) }; }
+const barIn = (ex, u) => roundW(fromKg(ex.barKg || 0, u), u);
 
 /* ========= state ========= */
 let S = null;
@@ -286,6 +293,7 @@ function renderLog(){
   const last = sets[sets.length - 1];
   const defW = last ? fromKg(toKg(last.w, last.u), u) : sug ? fromKg(toKg(sug.w, sug.u), u) : "";
   const hintR = last ? last.reps : sug ? sug.reps : "";
+  const bar = barIn(ex, u);
   // あと何回で前回超え（入力中の重量基準）
   let remainTxt = "";
   if (p) {
@@ -313,7 +321,7 @@ function renderLog(){
     </div>
     ${sug ? `<div class="card goal">
       <div class="muted">今日の目標</div>
-      <div class="big">${wTxt(sug.w, sug.u)} × ${sug.reps}回${sug.kind === "up" ? " ⬆︎" : ""}</div>
+      <div class="big">${wTxt(sug.w, sug.u)} × ${sug.reps}回${sug.kind === "up" ? " ⬆︎" : ""}</div>${ex.barKg ? `<div class="muted">プレート ${fmt(Math.max(0, roundW(sug.w - barIn(ex, sug.u), sug.u)),2)}${sug.u} ＋ バー ${fmt(barIn(ex, sug.u),2)}${sug.u}</div>` : ""}
       <div class="muted">${esc(sug.why)}（目標 ${ex.repMin}〜${ex.repMax}回）</div>
     </div>` : ""}
     <div class="stat">
@@ -330,19 +338,18 @@ function renderLog(){
     </div>
     <div class="card">
       <div class="entry">
-        <div class="field"><label>重量（0で自重）</label><input id="inW" type="number" inputmode="decimal" step="any" value="${defW === "" ? "" : fmt(roundW(+defW,u),2)}"></div>
+        <div class="field"><label>${bar ? "プレート" : "重量（0で自重）"}</label><input id="inW" type="number" inputmode="decimal" step="any" value="${defW === "" ? "" : fmt(Math.max(0, roundW(+defW - bar, u)),2)}"></div>
         <div class="unit"><button data-act="unit" data-v="kg" class="${u === "kg" ? "on" : ""}">kg</button><button data-act="unit" data-v="lbs" class="${u === "lbs" ? "on" : ""}">lbs</button></div>
         <div class="field"><label>回数</label><input id="inR" type="number" inputmode="numeric" step="1" value="" placeholder="${hintR}"></div>
       </div>
-      <div class="grid2">
-        <div class="stepper"><button data-act="stepW" data-v="-1">−${u === "lbs" ? ex.incLbs : ex.incKg}</button><button data-act="stepW" data-v="1">+${u === "lbs" ? ex.incLbs : ex.incKg}</button></div>
-        <div class="stepper"><button data-act="stepR" data-v="-1">−1</button><button data-act="stepR" data-v="1">+1</button></div>
-      </div>
+      <div class="stepper"><button data-act="stepW" data-v="-5">−5</button><button data-act="stepW" data-v="-2.5">−2.5</button><button data-act="stepW" data-v="2.5">+2.5</button><button data-act="stepW" data-v="5">+5</button></div>
+      ${bar ? `<div class="muted" style="margin-top:8px" id="barInfo"></div>` : ""}
       ${prHint ? `<div class="muted" style="margin-top:10px">${prHint}</div>` : ""}
       <button class="btn primary" style="margin-top:12px" data-act="addSet">セットを記録</button>
       <button class="btn" id="tBtn" style="margin-top:8px" data-act="timerToggle">${timerOn() ? "タイマーを止める" : `休憩タイマー開始（${ex.restSec}秒）`}</button>
     </div>
   </div>`;
+  if (bar) { const upd = () => { const v = parseFloat($("#inW").value); $("#barInfo").innerHTML = `バー ${fmt(bar,2)}${u} を自動で加算 → 合計 <b>${isNaN(v) ? "—" : fmt(roundW(v + bar, u),2) + u}</b>`; }; $("#inW").oninput = upd; upd(); }
 }
 
 function renderData(){
@@ -410,6 +417,7 @@ function sheetExEdit(id, isNew){
         <div class="field"><label>刻み（kg）</label><input class="set-input" id="eIk" type="number" inputmode="decimal" step="any" value="${e.incKg}"></div>
         <div class="field"><label>刻み（lbs）</label><input class="set-input" id="eIl" type="number" inputmode="decimal" step="any" value="${e.incLbs}"></div>
         <div class="field"><label>休憩（秒）</label><input class="set-input" id="eRest" type="number" inputmode="numeric" value="${e.restSec}"></div>
+        <div class="field"><label>バーの重さ（kg・自動加算）</label><input class="set-input" id="eBar" type="number" inputmode="decimal" step="any" value="${e.barKg ?? defaultBar(e.name)}"></div>
       </div>
     </div>
     <button class="btn primary" data-act="saveEx" data-id="${id || ""}">保存</button>
@@ -433,7 +441,7 @@ function sheetEditSet(i){
   openSheet(`
     <div class="row between" style="padding:10px 0"><div class="title" style="font-size:18px">セット${i+1}を編集</div><button class="iconbtn" data-act="close">✕</button></div>
     <div class="card"><div class="grid2">
-      <div class="field"><label>重量</label><input class="set-input" id="sW" type="number" inputmode="decimal" step="any" value="${s.w}"></div>
+      <div class="field"><label>重量（バー込みの合計）</label><input class="set-input" id="sW" type="number" inputmode="decimal" step="any" value="${s.w}"></div>
       <div class="field"><label>回数</label><input class="set-input" id="sR" type="number" inputmode="numeric" value="${s.reps}"></div>
       <div class="field"><label>単位</label><select class="set-input" id="sU"><option ${s.u === "kg" ? "selected" : ""}>kg</option><option ${s.u === "lbs" ? "selected" : ""}>lbs</option></select></div>
     </div></div>
@@ -545,14 +553,15 @@ document.addEventListener("click", async e => {
     case "unit": {
       const inW = $("#inW"), old = V.unitDraft || displayUnit(V.exId, V.date);
       const w = parseFloat(inW.value); V.unitDraft = v; const r = $("#inR").value;
-      render(); if (!isNaN(w) && old !== v) $("#inW").value = fmt(roundW(fromKg(toKg(w, old), v), v), 2); $("#inR").value = r; break; }
-    case "stepW": { const ex = exById(V.exId), u = V.unitDraft || displayUnit(V.exId, V.date), inc = u === "lbs" ? ex.incLbs : ex.incKg;
-      const inp = $("#inW"); inp.value = fmt(Math.max(0, (parseFloat(inp.value) || 0) + inc * +v), 2); break; }
+      const ex = exById(V.exId), bOld = barIn(ex, old), bNew = barIn(ex, v);
+      render(); if (!isNaN(w) && old !== v) { $("#inW").value = fmt(Math.max(0, roundW(fromKg(toKg(w + bOld, old), v) - bNew, v)), 2); $("#inW").oninput && $("#inW").oninput(); } $("#inR").value = r; break; }
+    case "stepW": { const inp = $("#inW"); inp.value = fmt(Math.max(0, (parseFloat(inp.value) || 0) + +v), 2); inp.oninput && inp.oninput(); break; }
     case "stepR": { const inp = $("#inR"); inp.value = Math.max(1, (parseInt(inp.value) || parseInt(inp.placeholder) || 0) + (inp.value ? +v : 0)); break; }
     case "addSet": {
       unlockAudio();
-      const w = parseFloat($("#inW").value), r = parseInt($("#inR").value), u = V.unitDraft || displayUnit(V.exId, V.date);
-      if (isNaN(w) || w < 0) return toast("重量を入力してください");
+      const u = V.unitDraft || displayUnit(V.exId, V.date), plates = parseFloat($("#inW").value), r = parseInt($("#inR").value);
+      if (isNaN(plates) || plates < 0) return toast("重量を入力してください");
+      const w = roundW(plates + barIn(exById(V.exId), u), u);
       if (!(r > 0)) { $("#inR").focus(); return toast("回数を入力してください"); }
       let l = logFor(V.date, V.exId); if (!l) { l = { id: uid(), date: V.date, exerciseId: V.exId, sets: [] }; S.logs.push(l); }
       l.sets.push({ w, u, reps: r }); await save(); V.unitDraft = null; render();
@@ -574,7 +583,8 @@ document.addEventListener("click", async e => {
       if (S.exercises.some(x => x.name === name && x.id !== id)) return toast("同じ名前の種目があります");
       const e2 = id ? exById(id) : sheetExEdit._draft;
       Object.assign(e2, { name, categoryId: $("#eCat").value, repMin: +$("#eMin").value || 8, repMax: +$("#eMax").value || 12,
-        incKg: +$("#eIk").value || 2.5, incLbs: +$("#eIl").value || 5, restSec: +$("#eRest").value || 90 });
+        incKg: +$("#eIk").value || 2.5, incLbs: +$("#eIl").value || 5, restSec: +$("#eRest").value || 90, barKg: Math.max(0, +$("#eBar").value || 0) });
+      if (!id && !e2.barKg && /^スミス/.test(name)) e2.barKg = 11.4;
       if (e2.repMin > e2.repMax) [e2.repMin, e2.repMax] = [e2.repMax, e2.repMin];
       if (!id) { S.exercises.push(e2); await save(); closeSheet(); V.exId = e2.id; V.view = "log"; render(); }
       else { await save(); closeSheet(); render(); }
