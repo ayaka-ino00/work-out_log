@@ -48,8 +48,11 @@ header.top{position:sticky;top:env(safe-area-inset-top);z-index:5;background:var
 .badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;margin-left:6px;vertical-align:middle}
 .badge.pr{background:var(--gold);color:#222}
 .badge.up{background:var(--good);color:#06201d}
-.banner{background:#3a2a10;border:1px solid #6b4b14;color:#ffd58a;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:12px}
-.banner button{text-decoration:underline;color:#ffd58a}
+.banner{background:#0f1a05;border:1px solid var(--accent);color:var(--accent2);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:12px;box-shadow:0 0 10px #a3e63566,inset 0 0 10px #a3e63522;text-shadow:0 0 6px #a3e63599}
+.banner button{text-decoration:underline;color:#e4ff9a;font-weight:700;text-shadow:0 0 6px #a3e635}
+.cal-nav{display:flex;align-items:center;gap:4px}
+.cal-today{font-size:12px;font-weight:700;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:3px 9px}
+.cal-today[hidden]{display:inline-block;visibility:hidden}
 /* sheet */
 .sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;display:none;padding-top:env(safe-area-inset-top)}
 .sheet.open{display:block}
@@ -153,7 +156,7 @@ h3{margin:18px 0 6px;font-size:15px;color:var(--sub);font-weight:600}
 <script>
 "use strict";
 /* ========= constants & helpers ========= */
-const APP_VERSION = "2026-12-08.20";
+const APP_VERSION = "2026-12-08.21";
 const LB = 0.45359237;
 const DB_NAME = "kintore-log", STORE = "kv", KEY = "state";
 const $ = (s, el=document) => el.querySelector(s);
@@ -312,7 +315,6 @@ function renderDay(){
     ${calendarHtml()}
     <div class="row between" style="margin:14px 2px 0">
       <div class="day-h">${dateJa(V.date)}${V.date === todayStr() ? " 今日" : ""}</div>
-      ${V.date !== todayStr() ? `<button class="hist-btn" data-act="goToday">今日へ</button>` : ""}
     </div>
     ${needBackup ? `<div class="banner">${daysSince === null ? "まだバックアップがありません。" : `最後のバックアップから${daysSince}日たっています。`} <button data-act="backup">今すぐ書き出す</button></div>` : ""}
     ${logs.length ? (prCount ? `<div class="card" style="background:#2a2410"><b>${V.date === todayStr() ? "今日" : "この日"}の記録更新：${prCount}種目</b></div>` : "") + items
@@ -344,9 +346,9 @@ function calendarHtml(){
   const count = Object.keys(byDate).length;
   return `<div class="card cal">
     <div class="row between">
-      <button class="iconbtn" data-act="calMove" data-v="-1">‹</button>
+      <div class="cal-nav"><span class="cal-today" hidden>今日</span><button class="iconbtn" data-act="calMove" data-v="-1">‹</button></div>
       <div style="text-align:center"><b>${y}年${m}月</b><div class="muted small">${count}日トレーニング</div></div>
-      <button class="iconbtn" data-act="calMove" data-v="1">›</button>
+      <div class="cal-nav"><button class="cal-today" data-act="goToday" ${V.date === today && ym === today.slice(0, 7) ? "hidden" : ""}>今日</button><button class="iconbtn" data-act="calMove" data-v="1">›</button></div>
     </div>
     <div class="cal-g cal-w">${"日月火水木金土".split("").map((w, i) => `<div class="${i === 0 ? "sun" : i === 6 ? "sat" : ""}">${w}</div>`).join("")}</div>
     <div class="cal-g">${cells}</div>
