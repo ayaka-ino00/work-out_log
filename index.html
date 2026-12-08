@@ -79,6 +79,9 @@ table.sets td.del{width:48px;text-align:right;white-space:nowrap}
 .hint-line{padding:2px 4px 0;font-size:15px}
 .hint-line b{color:var(--accent2)}
 .small{font-size:12px}
+.btn.finish{background:transparent;border:1px solid var(--accent);color:var(--accent2)}
+.card.fin{padding:12px 14px;margin:8px 0}
+.card.fin.pr{background:#2a2410;border:1px solid #5a4614}
 .cal{padding:10px 12px}
 .cal .iconbtn{width:36px;height:36px}
 .cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
@@ -144,7 +147,7 @@ h3{margin:18px 0 6px;font-size:15px;color:var(--sub);font-weight:600}
 <script>
 "use strict";
 /* ========= constants & helpers ========= */
-const APP_VERSION = "2026-12-08.11";
+const APP_VERSION = "2026-12-08.12";
 const LB = 0.45359237;
 const DB_NAME = "kintore-log", STORE = "kv", KEY = "state";
 const $ = (s, el=document) => el.querySelector(s);
@@ -398,6 +401,7 @@ function renderLog(){
       ${bar ? `<div class="muted small" style="margin-top:8px" id="barInfo"></div>` : ""}
       <button class="btn primary" style="margin-top:12px" data-act="addSet">${sets.length + 1}セット目を記録</button>
       <div id="tBox" style="margin-top:8px">${timerBtns()}</div>
+      ${sets.length ? `<button class="btn finish" style="margin-top:14px" data-act="finish">この種目を終える</button>` : ""}
     </div>
     <div class="mini">
       <div>ボリューム <b>${fmt(fromKg(tv,u),0)}${u}</b>${p ? `<span class="${tv >= pv ? "pos" : ""}">（${esc(remainTxt)}）</span>` : ""}</div>
@@ -503,6 +507,42 @@ function sheetHistory(){
         <div class="plist" style="margin-top:4px">${l.sets.map((s, i) => `<div><span class="n">${i+1}</span>${wTxt(s.w, s.u, " ")} × ${s.reps}回</div>`).join("")}</div>
         <div class="muted small" style="margin-top:6px">推定1RM ${fmt(fromKg(b,u),1)}${u} · ボリューム ${fmt(fromKg(vol(l.sets),u),0)}${u}</div>
       </div>`; }).join("")}`);
+}
+function finishSummary(exId, date){
+  const ex = exById(exId), cur = logFor(date, exId), sets = cur ? cur.sets : [];
+  const u = displayUnit(exId, date), p = prevLog(exId, date);
+  const before = logsOfEx(exId).filter(l => l.date < date).flatMap(l => l.sets);
+  const best = before.reduce((m, s) => Math.max(m, rm(toKg(s.w, s.u), s.reps)), 0);
+  const today = sets.reduce((m, s) => Math.max(m, rm(toKg(s.w, s.u), s.reps)), 0);
+  const items = [];
+  // 1RM
+  if (before.length && today > best + 1e-9) items.push({ pr: true, t: "推定1RM 自己ベスト更新", d: `${fmt(fromKg(best,u),1)} → <b>${fmt(fromKg(today,u),1)}${u}</b>` });
+  // 同じ重量での回数
+  const seen = [];
+  sets.forEach(s => { const kg = toKg(s.w, s.u); if (seen.some(k => sameKg(k, kg))) return; seen.push(kg);
+    const prev = before.filter(x => sameKg(toKg(x.w, x.u), kg)); if (!prev.length) return;
+    const pmax = Math.max(...prev.map(x => x.reps)), tmax = Math.max(...sets.filter(x => sameKg(toKg(x.w, x.u), kg)).map(x => x.reps));
+    if (tmax > pmax) items.push({ pr: true, t: `${wTxt(s.w, s.u)}で回数更新`, d: `これまで ${pmax}回 → <b>${tmax}回</b>` }); });
+  // 重量
+  const maxBefore = before.reduce((m, x) => Math.max(m, toKg(x.w, x.u)), 0), maxToday = sets.reduce((m, x) => Math.max(m, toKg(x.w, x.u)), 0);
+  if (before.length && maxToday > maxBefore + 0.05) items.push({ pr: true, t: "使用重量の最高を更新", d: `${fmt(roundW(fromKg(maxBefore,u),u),2)} → <b>${fmt(roundW(fromKg(maxToday,u),u),2)}${u}</b>` });
+  // ボリューム（前回比）
+  if (p) { const tv = vol(sets), pv = vol(p.sets), dv = tv - pv;
+    items.push({ pr: dv > 0, t: dv > 0 ? "ボリューム 前回超え" : "ボリューム", d: `前回 ${fmt(fromKg(pv,u),0)} → 今回 <b>${fmt(fromKg(tv,u),0)}${u}</b>（${dv >= 0 ? "+" : "−"}${fmt(Math.abs(fromKg(dv,u)),0)}）` }); }
+  if (!items.some(i => i.t.startsWith("推定1RM")) && best > 0) items.push({ pr: false, t: "推定1RM", d: `今回 <b>${fmt(fromKg(today,u),1)}${u}</b>（自己ベスト ${fmt(fromKg(best,u),1)}${u}、あと ${fmt(fromKg(best - today,u),1)}）` });
+  return { ex, sets, items, nPr: items.filter(i => i.pr).length };
+}
+function sheetFinish(){
+  const r = finishSummary(V.exId, V.date);
+  openSheet(`
+    <div style="padding:22px 0 6px;text-align:center">
+      <div style="font-size:40px">${r.nPr ? "🎉" : "💪"}</div>
+      <div class="title" style="font-size:19px;margin-top:4px">${esc(r.ex.name)} 完了</div>
+      <div class="muted">${r.nPr ? `${r.nPr}つの記録を更新しました` : "今回は更新なし。おつかれさまでした"}</div>
+    </div>
+    <div class="card"><div class="plist">${r.sets.map((s, i) => `<div><span class="n">${i+1}</span>${wTxt(s.w, s.u, " ")} × ${s.reps}回</div>`).join("")}</div></div>
+    ${r.items.map(i => `<div class="card fin ${i.pr ? "pr" : ""}"><div class="row between"><b>${i.t}</b>${i.pr ? `<span class="badge pr">更新</span>` : ""}</div><div style="margin-top:4px">${i.d}</div></div>`).join("")}
+    <div class="grid2" style="margin-top:14px"><button class="btn" data-act="finNext">次の種目を選ぶ</button><button class="btn primary" data-act="finHome">ホームに戻る</button></div>`);
 }
 function sheetManage(){
   openSheet(`
@@ -684,6 +724,9 @@ document.addEventListener("click", async e => {
       await save(); closeSheet(); V.view = "day"; render(); break; }
     case "manage": sheetManage(); break;
     case "history": sheetHistory(); break;
+    case "finish": sheetFinish(); break;
+    case "finHome": closeSheet(); V.view = "day"; render(); window.scrollTo(0,0); break;
+    case "finNext": closeSheet(); V.view = "day"; render(); V.pickQ = ""; sheetPick(); break;
     case "addCat": { const n = prompt("カテゴリ名"); if (n && n.trim()) { S.categories.push({id: uid(), name: n.trim()}); await save(); sheetManage(); } break; }
     case "renameCat": { const c = catById(id); const n = prompt("カテゴリ名（空にすると削除。種目は「その他」へ移動）", c.name); if (n === null) break;
       if (n.trim()) c.name = n.trim();
