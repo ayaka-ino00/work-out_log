@@ -129,7 +129,7 @@ h3{margin:18px 0 6px;font-size:15px;color:var(--sub);font-weight:600}
 <script>
 "use strict";
 /* ========= constants & helpers ========= */
-const APP_VERSION = "2026-12-08.9";
+const APP_VERSION = "2026-12-08.10";
 const LB = 0.45359237;
 const DB_NAME = "kintore-log", STORE = "kv", KEY = "state";
 const $ = (s, el=document) => el.querySelector(s);
@@ -389,7 +389,14 @@ function renderData(){
     <div class="card muted">アプリのバージョン：${APP_VERSION}</div>
     <div class="card muted" id="persistInfo">データはこのiPhoneの中だけに保存されます。ホーム画面に追加して使ってください。</div>
   </div>`;
-  if (navigator.storage?.persisted) navigator.storage.persisted().then(p => { const el = $("#persistInfo"); if (el) el.innerHTML += `<br>永続保存：${p ? "有効" : "未許可（ホーム画面に追加すると有効になりやすくなります）"}`; });
+  {
+    const standalone = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+    const show = p => { const el = $("#persistInfo"); if (!el) return;
+      el.innerHTML += standalone
+        ? `<br>ホーム画面のアプリとして動いています。${p ? "ブラウザから「自動で消さない」許可も出ています。" : "この状態なら、使わない日が続いても自動で消されることは通常ありません。"}iPhoneの容量が極端に少なくなったときや、アイコンを削除したときは消えるので、バックアップは定期的に取ってください。`
+        : `<br><b>今はSafariのタブで開いています。</b>この状態だと、しばらく開かないとデータが自動で消されることがあります。共有ボタン →「ホーム画面に追加」から使ってください。`; };
+    if (navigator.storage?.persisted) navigator.storage.persisted().then(show).catch(() => show(false)); else show(false);
+  }
 }
 
 /* ========= sheets ========= */
