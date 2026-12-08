@@ -65,7 +65,7 @@ header.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 8
 table.sets{width:100%;border-collapse:collapse}
 table.sets td{padding:9px 4px;border-bottom:1px solid var(--line);font-size:16px}
 table.sets td.n{color:var(--sub);width:28px}
-table.sets td.del{width:36px;text-align:right}
+table.sets td.del{width:48px;text-align:right;white-space:nowrap}
 .entry{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:end}
 .field label{display:block;font-size:12px;color:var(--sub);margin-bottom:4px}
 .field input{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);font-size:22px;font-weight:700;text-align:center}
@@ -74,6 +74,16 @@ table.sets td.del{width:36px;text-align:right}
 .unit button.on{background:var(--accent);color:var(--on-accent)}
 .stepper{display:flex;gap:6px;margin-top:8px}
 .stepper button{flex:1;padding:7px 0;border-radius:9px;background:var(--panel2);font-size:13px;color:var(--sub)}
+.plist{display:grid;gap:2px;font-size:15px}
+.plist .n{display:inline-block;width:22px;color:var(--sub);font-size:13px}
+.hint-line{padding:2px 4px 0;font-size:15px}
+.hint-line b{color:var(--accent2)}
+.small{font-size:12px}
+.rec{border:1px solid #2c3a39}
+.rec-h{font-weight:700;font-size:15px;margin-bottom:4px}
+.mini{color:var(--sub);font-size:13px;display:grid;gap:3px;padding:0 4px 10px}
+.mini b{color:var(--text);font-weight:600}
+.mini .pos{color:var(--accent2)}
 /* timer */
 .timer{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#1f2226;border-top:1px solid var(--line);
   padding:10px 14px calc(env(safe-area-inset-bottom) + 10px);display:none}
@@ -317,36 +327,30 @@ function renderLog(){
   <div class="wrap">
     <div class="card prev">
       <div class="h">前回 ${p ? dateJa(p.date) : ""}</div>
-      ${p ? `<div>${esc(setsText(p.sets))}</div>` : `<div class="muted">前回の記録はありません</div>`}
+      ${p ? `<div class="plist">${p.sets.map((s, i) => `<div><span class="n">${i+1}</span>${wTxt(s.w, s.u, " ")} × ${s.reps}回</div>`).join("")}</div>` : `<div class="muted">前回の記録はありません</div>`}
     </div>
-    ${sug ? `<div class="card goal">
-      <div class="muted">今日の目標</div>
-      <div class="big">${wTxt(sug.w, sug.u)} × ${sug.reps}回${sug.kind === "up" ? " ⬆︎" : ""}</div>${ex.barKg ? `<div class="muted">プレート ${fmt(Math.max(0, roundW(sug.w - barIn(ex, sug.u), sug.u)),2)}${sug.u} ＋ バー ${fmt(barIn(ex, sug.u),2)}${sug.u}</div>` : ""}
-      <div class="muted">${esc(sug.why)}（目標 ${ex.repMin}〜${ex.repMax}回）</div>
-    </div>` : ""}
-    <div class="stat">
-      <div><div class="muted">ボリューム</div><div class="v">${fmt(fromKg(tv,u),0)}<span class="muted"> ${u}</span></div>
-        ${p ? `<div class="diff ${tv >= pv ? "pos" : "neg"}" style="font-size:13px">${esc(remainTxt)}</div>` : ""}</div>
-      <div><div class="muted">推定1RM（今日）</div><div class="v">${todayBest ? fmt(fromKg(todayBest,u),1) : "—"}<span class="muted"> ${u}</span></div>
-        <div class="muted" style="font-size:13px">自己ベスト ${best ? fmt(fromKg(best,u),1) + u : "—"}</div></div>
-    </div>
-    <div class="card">
+    ${sug ? `<div class="hint-line"><span class="muted">目安</span> <b>${wTxt(sug.w, sug.u)} × ${sug.reps}回</b>${ex.barKg ? `<span class="muted">（プレート ${fmt(Math.max(0, roundW(sug.w - barIn(ex, sug.u), sug.u)),2)}${sug.u}）</span>` : ""}
+      <div class="muted small">${esc(sug.why)}（${ex.repMin}〜${ex.repMax}回）</div></div>` : ""}
+    <div class="card rec">
+      <div class="rec-h">今日の記録</div>
       ${sets.length ? `<table class="sets">${sets.map((s, i) => `<tr>
         <td class="n">${i+1}</td>
         <td>${wTxt(s.w, s.u, " ")} × ${s.reps}回 ${flags[i]?.rm ? `<span class="badge pr">1RM更新</span>` : ""}${flags[i]?.reps ? `<span class="badge pr">回数更新</span>` : ""}</td>
-        <td class="del"><button data-act="editSet" data-i="${i}" class="muted">編集</button></td></tr>`).join("")}</table>` : `<div class="muted">セットを入力してください</div>`}
-    </div>
-    <div class="card">
-      <div class="entry">
+        <td class="del"><button data-act="editSet" data-i="${i}" class="muted">編集</button></td></tr>`).join("")}</table>` : ""}
+      <div class="entry" style="margin-top:${sets.length ? 14 : 4}px">
         <div class="field"><label>${bar ? "プレート" : "重量（0で自重）"}</label><input id="inW" type="number" inputmode="decimal" step="any" value="${defW === "" ? "" : fmt(Math.max(0, roundW(+defW - bar, u)),2)}"></div>
         <div class="unit"><button data-act="unit" data-v="kg" class="${u === "kg" ? "on" : ""}">kg</button><button data-act="unit" data-v="lbs" class="${u === "lbs" ? "on" : ""}">lbs</button></div>
         <div class="field"><label>回数</label><input id="inR" type="number" inputmode="numeric" step="1" value="" placeholder="${hintR}"></div>
       </div>
       <div class="stepper"><button data-act="stepW" data-v="-5">−5</button><button data-act="stepW" data-v="-2.5">−2.5</button><button data-act="stepW" data-v="2.5">+2.5</button><button data-act="stepW" data-v="5">+5</button></div>
-      ${bar ? `<div class="muted" style="margin-top:8px" id="barInfo"></div>` : ""}
-      ${prHint ? `<div class="muted" style="margin-top:10px">${prHint}</div>` : ""}
-      <button class="btn primary" style="margin-top:12px" data-act="addSet">セットを記録</button>
+      ${bar ? `<div class="muted small" style="margin-top:8px" id="barInfo"></div>` : ""}
+      <button class="btn primary" style="margin-top:12px" data-act="addSet">${sets.length + 1}セット目を記録</button>
       <button class="btn" id="tBtn" style="margin-top:8px" data-act="timerToggle">${timerOn() ? "タイマーを止める" : `休憩タイマー開始（${ex.restSec}秒）`}</button>
+    </div>
+    <div class="mini">
+      <div>ボリューム <b>${fmt(fromKg(tv,u),0)}${u}</b>${p ? `<span class="${tv >= pv ? "pos" : ""}">（${esc(remainTxt)}）</span>` : ""}</div>
+      <div>推定1RM <b>${todayBest ? fmt(fromKg(todayBest,u),1) + u : "—"}</b>（自己ベスト ${best ? fmt(fromKg(best,u),1) + u : "—"}）</div>
+      ${prHint ? `<div>${prHint}</div>` : ""}
     </div>
   </div>`;
   if (bar) { const upd = () => { const v = parseFloat($("#inW").value); $("#barInfo").innerHTML = `バー ${fmt(bar,2)}${u} を自動で加算 → 合計 <b>${isNaN(v) ? "—" : fmt(roundW(v + bar, u),2) + u}</b>`; }; $("#inW").oninput = upd; upd(); }
