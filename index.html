@@ -14,7 +14,7 @@
 <style>
 :root{
   --bg:#111214; --panel:#1b1d21; --panel2:#24272c; --line:#30343a;
-  --text:#f2f3f5; --sub:#9aa0a8; --accent:#1fc7b6; --accent2:#6ee6d8; --on-accent:#062421;
+  --text:#f2f3f5; --sub:#9aa0a8; --accent:#a3e635; --accent2:#c5f26a; --on-accent:#1a2e05;
   --good:#7cc4ff; --gold:#ffc23d; --radius:14px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -57,7 +57,7 @@ header.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 8
 .search{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
 /* log */
 .prev .h{font-size:13px;color:var(--sub);margin-bottom:4px}
-.goal{border:1px solid var(--accent);background:#0f2624}
+.goal{border:1px solid var(--accent);background:#16200b}
 .goal .big{font-size:22px;font-weight:800;color:var(--accent2)}
 .stat{display:flex;gap:10px}
 .stat>div{flex:1;background:var(--panel2);border-radius:12px;padding:10px}
@@ -100,8 +100,8 @@ table.sets td.del{width:48px;text-align:right;white-space:nowrap}
 .day-h{font-weight:700;font-size:16px}
 .hist-btn{color:var(--accent2);font-size:14px;padding:2px 4px}
 .card.hist{padding:12px 14px;margin:8px 0}
-.card.hist.today{border:1px solid #2c3a39}
-.rec{border:1px solid #2c3a39}
+.card.hist.today{border:1px solid #33421f}
+.rec{border:1px solid #33421f}
 .rec-h{font-weight:700;font-size:15px;margin-bottom:4px}
 .mini{color:var(--sub);font-size:13px;display:grid;gap:3px;padding:0 4px 10px}
 .mini b{color:var(--text);font-weight:600}
@@ -111,7 +111,7 @@ table.sets td.del{width:48px;text-align:right;white-space:nowrap}
   padding:10px 14px calc(env(safe-area-inset-bottom) + 10px);display:none}
 .timer.on{display:block}
 .timer .t{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;min-width:90px}
-.timer.done{background:#0f3330}
+.timer.done{background:#1f2e0c}
 .timer .bar{height:4px;background:var(--panel2);border-radius:2px;margin-top:8px;overflow:hidden}
 .timer .bar i{display:block;height:100%;background:var(--accent);width:0}
 .fab{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom) + 18px);z-index:10}
@@ -148,7 +148,7 @@ h3{margin:18px 0 6px;font-size:15px;color:var(--sub);font-weight:600}
 <script>
 "use strict";
 /* ========= constants & helpers ========= */
-const APP_VERSION = "2026-12-08.15";
+const APP_VERSION = "2026-12-08.16";
 const LB = 0.45359237;
 const DB_NAME = "kintore-log", STORE = "kv", KEY = "state";
 const $ = (s, el=document) => el.querySelector(s);
