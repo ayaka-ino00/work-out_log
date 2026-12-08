@@ -285,7 +285,7 @@ function renderLog(){
   const todayBest = sets.reduce((m, s) => Math.max(m, rm(toKg(s.w, s.u), s.reps)), 0);
   const last = sets[sets.length - 1];
   const defW = last ? fromKg(toKg(last.w, last.u), u) : sug ? fromKg(toKg(sug.w, sug.u), u) : "";
-  const defR = last ? last.reps : sug ? sug.reps : "";
+  const hintR = last ? last.reps : sug ? sug.reps : "";
   // あと何回で前回超え（入力中の重量基準）
   let remainTxt = "";
   if (p) {
@@ -295,7 +295,7 @@ function renderLog(){
   // 自己ベスト更新に必要な回数
   let prHint = "";
   if (best > 0 && defW !== "") {
-    const kg = toKg(+defW, u); const need = Math.floor(40 * (best / kg - 1)) + 1;
+    const kg = toKg(+defW, u), target = Math.max(best, todayBest); const need = Math.floor(40 * (target / kg - 1)) + 1;
     if (kg > 0 && need > 0 && need <= 30) prHint = `${fmt(roundW(+defW,u),2)}${u} なら <b>${need}回</b> で1RM自己ベスト`;
   }
   $("#app").innerHTML = `
@@ -332,7 +332,7 @@ function renderLog(){
       <div class="entry">
         <div class="field"><label>重量（0で自重）</label><input id="inW" type="number" inputmode="decimal" step="any" value="${defW === "" ? "" : fmt(roundW(+defW,u),2)}"></div>
         <div class="unit"><button data-act="unit" data-v="kg" class="${u === "kg" ? "on" : ""}">kg</button><button data-act="unit" data-v="lbs" class="${u === "lbs" ? "on" : ""}">lbs</button></div>
-        <div class="field"><label>回数</label><input id="inR" type="number" inputmode="numeric" step="1" value="${defR}"></div>
+        <div class="field"><label>回数</label><input id="inR" type="number" inputmode="numeric" step="1" value="" placeholder="${hintR}"></div>
       </div>
       <div class="grid2">
         <div class="stepper"><button data-act="stepW" data-v="-1">−${u === "lbs" ? ex.incLbs : ex.incKg}</button><button data-act="stepW" data-v="1">+${u === "lbs" ? ex.incLbs : ex.incKg}</button></div>
@@ -340,7 +340,7 @@ function renderLog(){
       </div>
       ${prHint ? `<div class="muted" style="margin-top:10px">${prHint}</div>` : ""}
       <button class="btn primary" style="margin-top:12px" data-act="addSet">セットを記録</button>
-      <button class="btn" style="margin-top:8px" data-act="timerStart">休憩タイマー（${ex.restSec}秒）</button>
+      <button class="btn" id="tBtn" style="margin-top:8px" data-act="timerToggle">${timerOn() ? "タイマーを止める" : `休憩タイマー開始（${ex.restSec}秒）`}</button>
     </div>
   </div>`;
 }
@@ -517,7 +517,7 @@ function beep(){
     o.start(actx.currentTime + t); o.stop(actx.currentTime + t + 0.3); });
   if (navigator.vibrate) navigator.vibrate([200,100,200]);
 }
-function timerStart(sec){ unlockAudio(); T.total = sec; T.end = Date.now() + sec * 1000; T.done = false; $("#timer").classList.add("on"); $("#timer").classList.remove("done"); document.body.classList.add("timing"); clearInterval(T.h); T.h = setInterval(timerTick, 250); timerTick(); }
+function timerStart(sec){ unlockAudio(); T.total = sec; T.end = Date.now() + sec * 1000; T.done = false; $("#timer").classList.add("on"); $("#timer").classList.remove("done"); document.body.classList.add("timing"); clearInterval(T.h); T.h = setInterval(timerTick, 250); timerTick(); syncTimerBtn(); }
 function timerTick(){
   const left = Math.max(0, Math.round((T.end - Date.now()) / 1000));
   $("#tTime").textContent = `${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`;
@@ -525,7 +525,9 @@ function timerTick(){
   if (left === 0 && !T.done) { T.done = true; $("#timer").classList.add("done"); $("#tLabel").textContent = "次のセットへ"; beep(); }
   else if (!T.done) $("#tLabel").textContent = "休憩";
 }
-function timerStop(){ clearInterval(T.h); $("#timer").classList.remove("on", "done"); document.body.classList.remove("timing"); }
+function timerStop(){ clearInterval(T.h); T.h = null; $("#timer").classList.remove("on", "done"); document.body.classList.remove("timing"); syncTimerBtn(); }
+function timerOn(){ return $("#timer").classList.contains("on"); }
+function syncTimerBtn(){ const b = $("#tBtn"); if (!b) return; const ex = exById(V.exId); b.textContent = timerOn() ? "タイマーを止める" : `休憩タイマー開始（${ex ? ex.restSec : 90}秒）`; }
 
 /* ========= actions ========= */
 document.addEventListener("click", async e => {
@@ -546,21 +548,22 @@ document.addEventListener("click", async e => {
       render(); if (!isNaN(w) && old !== v) $("#inW").value = fmt(roundW(fromKg(toKg(w, old), v), v), 2); $("#inR").value = r; break; }
     case "stepW": { const ex = exById(V.exId), u = V.unitDraft || displayUnit(V.exId, V.date), inc = u === "lbs" ? ex.incLbs : ex.incKg;
       const inp = $("#inW"); inp.value = fmt(Math.max(0, (parseFloat(inp.value) || 0) + inc * +v), 2); break; }
-    case "stepR": { const inp = $("#inR"); inp.value = Math.max(1, (parseInt(inp.value) || 0) + +v); break; }
+    case "stepR": { const inp = $("#inR"); inp.value = Math.max(1, (parseInt(inp.value) || parseInt(inp.placeholder) || 0) + (inp.value ? +v : 0)); break; }
     case "addSet": {
       unlockAudio();
       const w = parseFloat($("#inW").value), r = parseInt($("#inR").value), u = V.unitDraft || displayUnit(V.exId, V.date);
-      if (isNaN(w) || w < 0 || !(r > 0)) return toast("重量と回数を入力してください");
+      if (isNaN(w) || w < 0) return toast("重量を入力してください");
+      if (!(r > 0)) { $("#inR").focus(); return toast("回数を入力してください"); }
       let l = logFor(V.date, V.exId); if (!l) { l = { id: uid(), date: V.date, exerciseId: V.exId, sets: [] }; S.logs.push(l); }
       l.sets.push({ w, u, reps: r }); await save(); V.unitDraft = null; render();
       const f = setFlags(V.exId, V.date).pop(); if (f && (f.rm || f.reps)) toast(f.rm ? "🎉 推定1RM 自己ベスト更新！" : w === 0 ? "🎉 自重での回数を更新！" : "🎉 この重量での回数を更新！");
-      timerStart(exById(V.exId).restSec); break; }
+      break; }
     case "editSet": sheetEditSet(+b.dataset.i); break;
     case "saveSet": { const l = logFor(V.date, V.exId), s = l.sets[+b.dataset.i];
       const w = parseFloat($("#sW").value), r = parseInt($("#sR").value); if (isNaN(w) || !(r > 0)) return toast("値を確認してください");
       s.w = w; s.reps = r; s.u = $("#sU").value; await save(); closeSheet(); render(); break; }
     case "delSet": { const l = logFor(V.date, V.exId); l.sets.splice(+b.dataset.i, 1); if (!l.sets.length) S.logs = S.logs.filter(x => x !== l); await save(); closeSheet(); render(); break; }
-    case "timerStart": timerStart(exById(V.exId).restSec); break;
+    case "timerToggle": if (timerOn()) timerStop(); else timerStart(exById(V.exId).restSec); break;
     case "tAdj": T.end += +v * 1000; T.total = Math.max(T.total + +v, 1); if (T.done && T.end > Date.now()) { T.done = false; $("#timer").classList.remove("done"); } timerTick(); break;
     case "tStop": timerStop(); break;
     case "exSettings": sheetExEdit(V.exId, false); break;
