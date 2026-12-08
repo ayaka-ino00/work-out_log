@@ -79,6 +79,21 @@ table.sets td.del{width:48px;text-align:right;white-space:nowrap}
 .hint-line{padding:2px 4px 0;font-size:15px}
 .hint-line b{color:var(--accent2)}
 .small{font-size:12px}
+.cal{padding:10px 12px}
+.cal .iconbtn{width:36px;height:36px}
+.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.cal-w{margin:8px 0 2px;font-size:11px;color:var(--sub)}
+.sun{color:#ff8a8a} .sat{color:#8ab8ff}
+.cal-d{height:42px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:14px;color:var(--sub)}
+.cal-d.has{color:var(--text);font-weight:600;background:var(--panel2)}
+.cal-d.sun{color:#ff8a8a} .cal-d.sat{color:#8ab8ff}
+.cal-d.today span{border-bottom:2px solid var(--accent)}
+.cal-d.sel{outline:2px solid var(--accent);outline-offset:-2px}
+.cal-d i{display:flex;gap:2px;height:5px}
+.cal-d i b,.cal-legend b{display:inline-block;width:5px;height:5px;border-radius:50%}
+.cal-legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--sub);margin-top:8px}
+.cal-legend b{margin-right:4px;vertical-align:middle;width:7px;height:7px}
+.day-h{font-weight:700;font-size:16px}
 .hist-btn{color:var(--accent2);font-size:14px;padding:2px 4px}
 .card.hist{padding:12px 14px;margin:8px 0}
 .card.hist.today{border:1px solid #2c3a39}
@@ -129,7 +144,7 @@ h3{margin:18px 0 6px;font-size:15px;color:var(--sub);font-weight:600}
 <script>
 "use strict";
 /* ========= constants & helpers ========= */
-const APP_VERSION = "2026-12-08.10";
+const APP_VERSION = "2026-12-08.11";
 const LB = 0.45359237;
 const DB_NAME = "kintore-log", STORE = "kv", KEY = "state";
 const $ = (s, el=document) => el.querySelector(s);
@@ -281,19 +296,52 @@ function renderDay(){
   $("#app").innerHTML = `
   <header class="top"><div class="wrap">
     <div class="row between"><div class="title">筋トレログ</div><button class="iconbtn" data-act="goData" aria-label="データ">⚙︎</button></div>
-    <div class="datebar">
-      <button class="iconbtn" data-act="day" data-v="-1">‹</button>
-      <div class="d">${dateJa(V.date)}${V.date === todayStr() ? " 今日" : ""}<input type="date" id="datePick" value="${V.date}"></div>
-      <button class="iconbtn" data-act="day" data-v="1">›</button>
-    </div>
   </div></header>
   <div class="wrap">
+    ${calendarHtml()}
+    <div class="row between" style="margin:14px 2px 0">
+      <div class="day-h">${dateJa(V.date)}${V.date === todayStr() ? " 今日" : ""}</div>
+      ${V.date !== todayStr() ? `<button class="hist-btn" data-act="goToday">今日へ</button>` : ""}
+    </div>
     ${needBackup ? `<div class="banner">${daysSince === null ? "まだバックアップがありません。" : `最後のバックアップから${daysSince}日たっています。`} <button data-act="backup">今すぐ書き出す</button></div>` : ""}
-    ${logs.length ? (prCount ? `<div class="card" style="background:#2a2410"><b>今日の記録更新：${prCount}種目</b></div>` : "") + items
+    ${logs.length ? (prCount ? `<div class="card" style="background:#2a2410"><b>${V.date === todayStr() ? "今日" : "この日"}の記録更新：${prCount}種目</b></div>` : "") + items
       : `<div class="card muted" style="text-align:center;padding:30px 14px">この日の記録はまだありません</div>`}
   </div>
   <div class="fab"><button class="btn primary" style="padding:14px 20px;border-radius:999px;box-shadow:0 6px 20px #0008" data-act="pick">＋ 種目を追加</button></div>`;
-  $("#datePick").onchange = e => { if (e.target.value) { V.date = e.target.value; render(); } };
+}
+const CAT_COLORS = { "胸": "#ff8fa3", "背中": "#7cc4ff", "脚": "#ffc23d", "肩": "#b69cff", "腕": "#6ee6d8", "腹": "#9be37a" };
+const catColor = name => CAT_COLORS[name] || "#9aa0a8";
+function calendarHtml(){
+  const ym = V.calMonth || V.date.slice(0, 7); V.calMonth = ym;
+  const [y, m] = ym.split("-").map(Number);
+  const first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate(), lead = first.getDay();
+  const byDate = {};
+  S.logs.forEach(l => { if (!l.sets.length || !l.date.startsWith(ym)) return; const ex = exById(l.exerciseId); if (!ex) return;
+    const c = catById(ex.categoryId)?.name || "その他"; (byDate[l.date] = byDate[l.date] || new Set()).add(c); });
+  const used = new Set(); Object.values(byDate).forEach(st => st.forEach(c => used.add(c)));
+  const today = todayStr(); let cells = "";
+  for (let i = 0; i < lead; i++) cells += `<div></div>`;
+  for (let d = 1; d <= days; d++) {
+    const ds = `${ym}-${String(d).padStart(2, "0")}`, cats = byDate[ds] ? [...byDate[ds]] : [];
+    const wd = (lead + d - 1) % 7;
+    cells += `<button class="cal-d ${ds === V.date ? "sel" : ""} ${ds === today ? "today" : ""} ${cats.length ? "has" : ""} ${wd === 0 ? "sun" : wd === 6 ? "sat" : ""}" data-act="pickDate" data-v="${ds}">
+      <span>${d}</span><i>${cats.slice(0, 3).map(c => `<b style="background:${catColor(c)}"></b>`).join("")}</i></button>`;
+  }
+  const allDates = [...new Set(S.logs.filter(l => l.sets.length).map(l => l.date))].filter(d => d <= today).sort();
+  const lastD = allDates[allDates.length - 1];
+  const ago = lastD ? Math.round((new Date(today + "T00:00:00") - new Date(lastD + "T00:00:00")) / 864e5) : null;
+  const count = Object.keys(byDate).length;
+  return `<div class="card cal">
+    <div class="row between">
+      <button class="iconbtn" data-act="calMove" data-v="-1">‹</button>
+      <div style="text-align:center"><b>${y}年${m}月</b><div class="muted small">${count}日トレーニング</div></div>
+      <button class="iconbtn" data-act="calMove" data-v="1">›</button>
+    </div>
+    <div class="cal-g cal-w">${"日月火水木金土".split("").map((w, i) => `<div class="${i === 0 ? "sun" : i === 6 ? "sat" : ""}">${w}</div>`).join("")}</div>
+    <div class="cal-g">${cells}</div>
+    ${used.size ? `<div class="cal-legend">${[...used].map(c => `<span><b style="background:${catColor(c)}"></b>${esc(c)}</span>`).join("")}</div>` : ""}
+    ${lastD ? `<div class="muted small" style="margin-top:6px">最後のトレーニング：${dateJa(lastD)}${ago === 0 ? "（今日）" : `（${ago}日前）`}</div>` : ""}
+  </div>`;
 }
 
 function renderLog(){
@@ -577,7 +625,10 @@ document.addEventListener("click", async e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   const a = b.dataset.act, v = b.dataset.v, id = b.dataset.id;
   switch (a) {
-    case "day": V.date = addDays(V.date, +v); render(); break;
+    case "day": V.date = addDays(V.date, +v); V.calMonth = V.date.slice(0, 7); render(); break;
+    case "pickDate": V.date = v; render(); break;
+    case "goToday": V.date = todayStr(); V.calMonth = V.date.slice(0, 7); render(); break;
+    case "calMove": { const [y, m] = V.calMonth.split("-").map(Number); const d = new Date(y, m - 1 + +v, 1); V.calMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; render(); break; }
     case "pick": V.pickQ = ""; sheetPick(); break;
     case "cat": V.catFilter = v; sheetPick(); break;
     case "close": closeSheet(); render(); break;
