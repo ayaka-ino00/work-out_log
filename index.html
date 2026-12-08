@@ -79,6 +79,9 @@ table.sets td.del{width:48px;text-align:right;white-space:nowrap}
 .hint-line{padding:2px 4px 0;font-size:15px}
 .hint-line b{color:var(--accent2)}
 .small{font-size:12px}
+.hist-btn{color:var(--accent2);font-size:14px;padding:2px 4px}
+.card.hist{padding:12px 14px;margin:8px 0}
+.card.hist.today{border:1px solid #2c3a39}
 .rec{border:1px solid #2c3a39}
 .rec-h{font-weight:700;font-size:15px;margin-bottom:4px}
 .mini{color:var(--sub);font-size:13px;display:grid;gap:3px;padding:0 4px 10px}
@@ -326,7 +329,7 @@ function renderLog(){
   </div></header>
   <div class="wrap">
     <div class="card prev">
-      <div class="h">前回 ${p ? dateJa(p.date) : ""}</div>
+      <div class="row between"><div class="h">前回 ${p ? dateJa(p.date) : ""}</div>${p ? `<button class="hist-btn" data-act="history">履歴 ›</button>` : ""}</div>
       ${p ? `<div class="plist">${p.sets.map((s, i) => `<div><span class="n">${i+1}</span>${wTxt(s.w, s.u, " ")} × ${s.reps}回</div>`).join("")}</div>` : `<div class="muted">前回の記録はありません</div>`}
     </div>
     ${sug ? `<div class="hint-line"><span class="muted">目安</span> <b>${wTxt(sug.w, sug.u)} × ${sug.reps}回</b>${ex.barKg ? `<span class="muted">（プレート ${fmt(Math.max(0, roundW(sug.w - barIn(ex, sug.u), sug.u)),2)}${sug.u}）</span>` : ""}
@@ -429,6 +432,22 @@ function sheetExEdit(id, isNew){
   sheetExEdit._draft = e;
 }
 
+function sheetHistory(){
+  const ex = exById(V.exId), u = displayUnit(ex.id, V.date);
+  const ls = logsOfEx(ex.id).slice().reverse();
+  const best = ls.reduce((m, l) => Math.max(m, ...l.sets.map(s => rm(toKg(s.w, s.u), s.reps))), 0);
+  const yearOf = d => d.slice(0, 4); let lastY = null;
+  openSheet(`
+    <div class="row between" style="padding:10px 0"><div><div class="title" style="font-size:18px">${esc(ex.name)}の履歴</div><div class="muted">${ls.length}回 · 自己ベスト（推定1RM）${fmt(fromKg(best,u),1)}${u}</div></div><button class="iconbtn" data-act="closeOnly">✕</button></div>
+    ${ls.map(l => {
+      const b = Math.max(...l.sets.map(s => rm(toKg(s.w, s.u), s.reps)));
+      const y = yearOf(l.date), yh = y !== lastY && lastY !== null ? `<h3>${y}年</h3>` : ""; lastY = y;
+      return `${yh}<div class="card hist ${l.date === V.date ? "today" : ""}">
+        <div class="row between"><b>${dateJa(l.date)}${l.date === V.date ? " 今日" : ""}</b>${Math.abs(b - best) < 1e-6 ? `<span class="badge pr">自己ベスト</span>` : ""}</div>
+        <div class="plist" style="margin-top:4px">${l.sets.map((s, i) => `<div><span class="n">${i+1}</span>${wTxt(s.w, s.u, " ")} × ${s.reps}回</div>`).join("")}</div>
+        <div class="muted small" style="margin-top:6px">推定1RM ${fmt(fromKg(b,u),1)}${u} · ボリューム ${fmt(fromKg(vol(l.sets),u),0)}${u}</div>
+      </div>`; }).join("")}`);
+}
 function sheetManage(){
   openSheet(`
     <div class="row between" style="padding:10px 0"><div class="title" style="font-size:18px">種目・カテゴリ</div><button class="iconbtn" data-act="close">✕</button></div>
@@ -550,6 +569,7 @@ document.addEventListener("click", async e => {
     case "pick": V.pickQ = ""; sheetPick(); break;
     case "cat": V.catFilter = v; sheetPick(); break;
     case "close": closeSheet(); render(); break;
+    case "closeOnly": closeSheet(); break;
     case "chooseEx": closeSheet(); V.exId = id; V.view = "log"; V.unitDraft = null; render(); window.scrollTo(0,0); break;
     case "openLog": V.exId = id; V.view = "log"; V.unitDraft = null; render(); window.scrollTo(0,0); break;
     case "back": V.view = "day"; render(); break;
@@ -599,6 +619,7 @@ document.addEventListener("click", async e => {
       S.exercises = S.exercises.filter(x => x.id !== id); S.logs = S.logs.filter(l => l.exerciseId !== id);
       await save(); closeSheet(); V.view = "day"; render(); break; }
     case "manage": sheetManage(); break;
+    case "history": sheetHistory(); break;
     case "addCat": { const n = prompt("カテゴリ名"); if (n && n.trim()) { S.categories.push({id: uid(), name: n.trim()}); await save(); sheetManage(); } break; }
     case "renameCat": { const c = catById(id); const n = prompt("カテゴリ名（空にすると削除。種目は「その他」へ移動）", c.name); if (n === null) break;
       if (n.trim()) c.name = n.trim();
