@@ -147,7 +147,7 @@ h3{margin:18px 0 6px;font-size:15px;color:var(--sub);font-weight:600}
 <script>
 "use strict";
 /* ========= constants & helpers ========= */
-const APP_VERSION = "2026-12-08.12";
+const APP_VERSION = "2026-12-08.13";
 const LB = 0.45359237;
 const DB_NAME = "kintore-log", STORE = "kv", KEY = "state";
 const $ = (s, el=document) => el.querySelector(s);
@@ -170,7 +170,8 @@ async function load(){
   try { const db = await idb(); return await new Promise((res, rej) => { const q = db.transaction(STORE).objectStore(STORE).get(KEY); q.onsuccess = () => res(q.result || null); q.onerror = () => rej(q.error); }); }
   catch(e){ try { return JSON.parse(localStorage.getItem(KEY)); } catch(_) { return null; } }
 }
-async function save(){
+async function save(fromSync){
+  if (!fromSync) scheduleSync();
   const data = JSON.parse(JSON.stringify(S));
   try { const db = await idb(); await new Promise((res, rej) => { const tx = db.transaction(STORE, "readwrite"); tx.objectStore(STORE).put(data, KEY); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); }
   catch(e){ try { localStorage.setItem(KEY, JSON.stringify(data)); } catch(_) { toast("保存に失敗しました"); } }
@@ -281,7 +282,8 @@ function render(){
 
 function renderDay(){
   const logs = S.logs.filter(l => l.date === V.date && l.sets.length);
-  const needBackup = S.logs.length && (!S.settings.lastBackup || (Date.now() - S.settings.lastBackup) > S.settings.backupDays * 864e5);
+  const sy = ensureSync(), syncOk = sy.url && sy.last && !sy.error && (Date.now() - sy.last) < S.settings.backupDays * 864e5;
+  const needBackup = !syncOk && S.logs.length && (!S.settings.lastBackup || (Date.now() - S.settings.lastBackup) > S.settings.backupDays * 864e5);
   const daysSince = S.settings.lastBackup ? Math.floor((Date.now() - S.settings.lastBackup) / 864e5) : null;
   let prCount = 0;
   const items = logs.map(l => {
@@ -437,9 +439,21 @@ function renderData(){
     <button class="btn" data-act="csv">CSVを書き出す</button>
     <h3>種目とカテゴリ</h3>
     <button class="btn" data-act="manage">種目・カテゴリを管理</button>
+    <h3>スプレッドシート連携</h3>
+    ${ensureSync().url ? `<div class="card">
+        <div>連携中 <span class="muted small">（記録するたびに自動で送信）</span></div>
+        <div class="muted small" id="syncStatus" style="margin-top:4px">${syncStatusHtml()}</div>
+        <div class="grid2" style="margin-top:10px"><button class="btn" data-act="syncNow">今すぐ送る</button><button class="btn" data-act="syncFull">全件を送り直す</button></div>
+        <button class="btn" style="margin-top:8px;color:#ff8a7a" data-act="syncOff">連携を解除</button>
+      </div>`
+    : `<div class="card">
+        <div class="muted small">GoogleスプレッドシートのApps ScriptのURL（https://script.google.com/…/exec）を貼り付けると、記録が自動でシートにも保存されます。</div>
+        <input class="set-input" id="syncUrl" placeholder="https://script.google.com/macros/s/…/exec" style="margin-top:8px">
+        <button class="btn primary" style="margin-top:8px" data-act="syncSet">連携する</button>
+      </div>`}
     <h3>保存</h3>
     <div class="card muted">アプリのバージョン：${APP_VERSION}</div>
-    <div class="card muted" id="persistInfo">データはこのiPhoneの中だけに保存されます。ホーム画面に追加して使ってください。</div>
+    <div class="card muted" id="persistInfo">${ensureSync().url ? "データはこのiPhoneと、連携したスプレッドシートの両方に保存されます。" : "データはこのiPhoneの中だけに保存されます。"}</div>
   </div>`;
   {
     const standalone = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
@@ -611,7 +625,9 @@ async function doImport(file){
   let data; try { data = JSON.parse(await file.text()); } catch(e) { return toast("JSONを読み込めませんでした"); }
   if (data && data.app === "kintore-log" && Array.isArray(data.logs)) {
     if (!confirm(`バックアップ（${data.logs.length}件）で今のデータを置き換えます。よろしいですか？`)) return;
-    S = data; migrateState(S); await save(); V.view = "day"; render(); return toast("バックアップを復元しました");
+    const keepUrl = ensureSync().url;
+    S = data; migrateState(S); S.sync = { url: keepUrl, hashes: {}, full: true, last: null, error: null };
+    await save(); V.view = "day"; render(); return toast("バックアップを復元しました");
   }
   const entries = Array.isArray(data) ? data : data && data.entries;
   if (!Array.isArray(entries)) return toast("対応していない形式です");
@@ -632,6 +648,50 @@ async function doImport(file){
   });
   await save(); render(); toast(`${added}件を取り込みました（新しい種目 ${created}）`);
 }
+
+/* ========= spreadsheet sync ========= */
+let syncing = false, syncTimer = null;
+function ensureSync(){ if (!S.sync) S.sync = { url: "", hashes: {}, full: true, last: null, error: null }; return S.sync; }
+function logPayload(l){ const ex = exById(l.exerciseId); return { logId: l.id, date: l.date, category: catById(ex.categoryId)?.name || "", exercise: ex.name, sets: l.sets.map(x => ({ w: x.w, u: x.u, reps: x.reps })) }; }
+function syncPlan(){
+  const sy = ensureSync(), cur = {};
+  S.logs.forEach(l => { if (l.sets.length && exById(l.exerciseId)) { const pl = logPayload(l); cur[l.id] = { pl, h: JSON.stringify(pl) }; } });
+  if (sy.full) return { full: true, cur, ups: Object.keys(cur), dels: [] };
+  const ups = Object.keys(cur).filter(id => sy.hashes[id] !== cur[id].h);
+  const dels = Object.keys(sy.hashes).filter(id => !cur[id]);
+  return { full: false, cur, ups, dels };
+}
+function syncPending(){ if (!ensureSync().url) return 0; const pl = syncPlan(); return pl.full ? Object.keys(pl.cur).length : pl.ups.length + pl.dels.length; }
+function scheduleSync(ms = 1500){ if (!S || !ensureSync().url) return; clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, ms); }
+async function syncNow(manual){
+  const sy = ensureSync(); if (!sy.url || syncing) return;
+  if (!navigator.onLine) { if (manual) toast("オフラインです。つながったら自動で送ります"); return; }
+  const plan = syncPlan();
+  const ops = plan.full ? [{ type: "replaceAll", logs: Object.values(plan.cur).map(x => x.pl) }]
+    : [...plan.ups.map(id => ({ type: "upsert", log: plan.cur[id].pl })), ...plan.dels.map(id => ({ type: "delete", logId: id }))];
+  if (!ops.length) { if (manual) toast("送信するものはありません"); return; }
+  syncing = true; syncStatusUpdate();
+  try {
+    const res = await fetch(sy.url, { method: "POST", body: JSON.stringify({ ops }) });
+    const j = await res.json();
+    if (!j.ok) throw new Error(j.error || "送信に失敗しました");
+    if (plan.full) { sy.hashes = {}; Object.entries(plan.cur).forEach(([id, x]) => sy.hashes[id] = x.h); sy.full = false; }
+    else { plan.ups.forEach(id => sy.hashes[id] = plan.cur[id].h); plan.dels.forEach(id => delete sy.hashes[id]); }
+    sy.last = Date.now(); sy.error = null;
+    if (manual) toast("スプレッドシートに送りました");
+  } catch (e) {
+    sy.error = String(e.message || e).slice(0, 120);
+    if (manual) toast("送信できませんでした");
+  } finally {
+    syncing = false; await save(true); syncStatusUpdate();
+  }
+}
+function syncStatusHtml(){
+  const sy = ensureSync(); if (!sy.url) return "";
+  const n = syncPending();
+  return `${syncing ? "送信中…" : n ? `未送信 ${n}件` : "すべて送信済み"} · 最終同期 ${sy.last ? new Date(sy.last).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "まだ"}${sy.error ? `<br><span style="color:#ff8a7a">エラー：${esc(sy.error)}</span>` : ""}`;
+}
+function syncStatusUpdate(){ const el = $("#syncStatus"); if (el) el.innerHTML = syncStatusHtml(); }
 
 /* ========= timer ========= */
 const T = { end: 0, total: 0, h: null, done: false };
@@ -734,6 +794,12 @@ document.addEventListener("click", async e => {
         S.exercises.forEach(x => { if (x.categoryId === id) x.categoryId = other.id; }); S.categories = S.categories.filter(x => x.id !== id); }
       await save(); sheetManage(); break; }
     case "backup": doBackup(); break;
+    case "syncSet": { const url = $("#syncUrl").value.trim();
+      if (!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(url)) return toast("Apps ScriptのURLを確認してください");
+      const sy = ensureSync(); sy.url = url; sy.full = true; sy.hashes = {}; sy.error = null; await save(true); render(); syncNow(true); break; }
+    case "syncNow": syncNow(true); break;
+    case "syncFull": if (!confirm("シートの記録を、このiPhoneの記録で丸ごと書き直します。よろしいですか？")) break; ensureSync().full = true; await save(true); syncNow(true); break;
+    case "syncOff": if (!confirm("連携を解除しますか？（シートの記録は残ります）")) break; S.sync = { url: "", hashes: {}, full: true, last: null, error: null }; await save(true); render(); break;
     case "import": $("#fileIn").click(); break;
     case "csv": download(`kintore-${todayStr()}.csv`, csvText(), "text/csv"); break;
     case "aiDays": V.aiDays = +v; render(); break;
@@ -759,6 +825,9 @@ $("#fileIn").onchange = e => { const f = e.target.files[0]; if (f) doImport(f); 
     }).catch(() => {});
   }
   render();
+  ensureSync(); scheduleSync(500);
+  window.addEventListener("online", () => scheduleSync(300));
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") scheduleSync(300); });
 })();
 </script>
 </body>
