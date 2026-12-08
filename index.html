@@ -14,8 +14,8 @@
 <style>
 :root{
   --bg:#111214; --panel:#1b1d21; --panel2:#24272c; --line:#30343a;
-  --text:#f2f3f5; --sub:#9aa0a8; --accent:#ff5a3c; --accent2:#ff7a5f;
-  --good:#3ddc84; --gold:#ffc23d; --radius:14px;
+  --text:#f2f3f5; --sub:#9aa0a8; --accent:#1fc7b6; --accent2:#6ee6d8; --on-accent:#062421;
+  --good:#7cc4ff; --gold:#ffc23d; --radius:14px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);
@@ -36,14 +36,14 @@ header.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 8
 .card{background:var(--panel);border-radius:var(--radius);padding:14px;margin:12px 0}
 .muted{color:var(--sub);font-size:13px}
 .btn{display:block;width:100%;padding:13px;border-radius:12px;background:var(--panel2);font-weight:600;text-align:center}
-.btn.primary{background:var(--accent);color:#fff}
+.btn.primary{background:var(--accent);color:var(--on-accent)}
 .btn.small{display:inline-block;width:auto;padding:8px 12px;font-size:14px}
 .ex-item{display:block;width:100%;text-align:left}
 .ex-name{font-weight:700;font-size:17px}
 .sets-line{color:var(--sub);font-size:14px;margin-top:4px}
 .badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;margin-left:6px;vertical-align:middle}
 .badge.pr{background:var(--gold);color:#222}
-.badge.up{background:var(--good);color:#06240f}
+.badge.up{background:var(--good);color:#06201d}
 .banner{background:#3a2a10;border:1px solid #6b4b14;color:#ffd58a;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:12px}
 .banner button{text-decoration:underline;color:#ffd58a}
 /* sheet */
@@ -51,17 +51,17 @@ header.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 8
 .sheet.open{display:block}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 0;scrollbar-width:none}
 .tab{white-space:nowrap;padding:7px 12px;border-radius:999px;background:var(--panel);font-size:14px}
-.tab.on{background:var(--accent);color:#fff}
+.tab.on{background:var(--accent);color:var(--on-accent);font-weight:700}
 .list-btn{display:flex;justify-content:space-between;align-items:center;width:100%;padding:13px 12px;border-bottom:1px solid var(--line);text-align:left}
 .search{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
 /* log */
 .prev .h{font-size:13px;color:var(--sub);margin-bottom:4px}
-.goal{border:1px solid var(--accent);background:#2a1712}
+.goal{border:1px solid var(--accent);background:#0f2624}
 .goal .big{font-size:22px;font-weight:800;color:var(--accent2)}
 .stat{display:flex;gap:10px}
 .stat>div{flex:1;background:var(--panel2);border-radius:12px;padding:10px}
 .stat .v{font-size:18px;font-weight:700}
-.diff.pos{color:var(--good)} .diff.neg{color:var(--sub)}
+.diff.pos{color:var(--accent2)} .diff.neg{color:var(--sub)}
 table.sets{width:100%;border-collapse:collapse}
 table.sets td{padding:9px 4px;border-bottom:1px solid var(--line);font-size:16px}
 table.sets td.n{color:var(--sub);width:28px}
@@ -71,7 +71,7 @@ table.sets td.del{width:36px;text-align:right}
 .field input{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);font-size:22px;font-weight:700;text-align:center}
 .unit{display:flex;background:var(--panel2);border-radius:12px;overflow:hidden;border:1px solid var(--line)}
 .unit button{padding:14px 10px;font-weight:700;color:var(--sub)}
-.unit button.on{background:var(--accent);color:#fff}
+.unit button.on{background:var(--accent);color:var(--on-accent)}
 .stepper{display:flex;gap:6px;margin-top:6px}
 .stepper button{flex:1;padding:7px 0;border-radius:9px;background:var(--panel2);font-size:13px;color:var(--sub)}
 /* timer */
@@ -79,7 +79,7 @@ table.sets td.del{width:36px;text-align:right}
   padding:10px 14px calc(env(safe-area-inset-bottom) + 10px);display:none}
 .timer.on{display:block}
 .timer .t{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;min-width:90px}
-.timer.done{background:#3b1610}
+.timer.done{background:#0f3330}
 .timer .bar{height:4px;background:var(--panel2);border-radius:2px;margin-top:8px;overflow:hidden}
 .timer .bar i{display:block;height:100%;background:var(--accent);width:0}
 .fab{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom) + 18px);z-index:10}
