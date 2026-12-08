@@ -129,7 +129,7 @@ h3{margin:18px 0 6px;font-size:15px;color:var(--sub);font-weight:600}
 <script>
 "use strict";
 /* ========= constants & helpers ========= */
-const APP_VERSION = "2026-12-08.8";
+const APP_VERSION = "2026-12-08.9";
 const LB = 0.45359237;
 const DB_NAME = "kintore-log", STORE = "kv", KEY = "state";
 const $ = (s, el=document) => el.querySelector(s);
@@ -349,7 +349,7 @@ function renderLog(){
       <div class="stepper"><button data-act="stepW" data-v="-5">−5</button><button data-act="stepW" data-v="-2.5">−2.5</button><button data-act="stepW" data-v="2.5">+2.5</button><button data-act="stepW" data-v="5">+5</button></div>
       ${bar ? `<div class="muted small" style="margin-top:8px" id="barInfo"></div>` : ""}
       <button class="btn primary" style="margin-top:12px" data-act="addSet">${sets.length + 1}セット目を記録</button>
-      <button class="btn" id="tBtn" style="margin-top:8px" data-act="timerToggle">${timerOn() ? "タイマーを止める" : `休憩タイマー開始（${ex.restSec}秒）`}</button>
+      <div id="tBox" style="margin-top:8px">${timerBtns()}</div>
     </div>
     <div class="mini">
       <div>ボリューム <b>${fmt(fromKg(tv,u),0)}${u}</b>${p ? `<span class="${tv >= pv ? "pos" : ""}">（${esc(remainTxt)}）</span>` : ""}</div>
@@ -425,7 +425,6 @@ function sheetExEdit(id, isNew){
         <div class="field"><label>目標回数（上限）</label><input class="set-input" id="eMax" type="number" inputmode="numeric" value="${e.repMax}"></div>
         <div class="field"><label>刻み（kg）</label><input class="set-input" id="eIk" type="number" inputmode="decimal" step="any" value="${e.incKg}"></div>
         <div class="field"><label>刻み（lbs）</label><input class="set-input" id="eIl" type="number" inputmode="decimal" step="any" value="${e.incLbs}"></div>
-        <div class="field"><label>休憩（秒）</label><input class="set-input" id="eRest" type="number" inputmode="numeric" value="${e.restSec}"></div>
         <div class="field"><label>バーの重さ（kg・自動加算）</label><input class="set-input" id="eBar" type="number" inputmode="decimal" step="any" value="${e.barKg ?? defaultBar(e.name)}"></div>
       </div>
     </div>
@@ -560,7 +559,11 @@ function timerTick(){
 }
 function timerStop(){ clearInterval(T.h); T.h = null; $("#timer").classList.remove("on", "done"); document.body.classList.remove("timing"); syncTimerBtn(); }
 function timerOn(){ return $("#timer").classList.contains("on"); }
-function syncTimerBtn(){ const b = $("#tBtn"); if (!b) return; const ex = exById(V.exId); b.textContent = timerOn() ? "タイマーを止める" : `休憩タイマー開始（${ex ? ex.restSec : 90}秒）`; }
+function timerBtns(){
+  return timerOn() ? `<button class="btn" data-act="timerStop">タイマーを止める</button>`
+    : `<div class="grid2"><button class="btn" data-act="timerGo" data-v="120">休憩 120秒</button><button class="btn" data-act="timerGo" data-v="90">休憩 90秒</button></div>`;
+}
+function syncTimerBtn(){ const b = $("#tBox"); if (b) b.innerHTML = timerBtns(); }
 
 /* ========= actions ========= */
 document.addEventListener("click", async e => {
@@ -598,7 +601,8 @@ document.addEventListener("click", async e => {
       const w = parseFloat($("#sW").value), r = parseInt($("#sR").value); if (isNaN(w) || !(r > 0)) return toast("値を確認してください");
       s.w = w; s.reps = r; s.u = $("#sU").value; await save(); closeSheet(); render(); break; }
     case "delSet": { const l = logFor(V.date, V.exId); l.sets.splice(+b.dataset.i, 1); if (!l.sets.length) S.logs = S.logs.filter(x => x !== l); await save(); closeSheet(); render(); break; }
-    case "timerToggle": if (timerOn()) timerStop(); else timerStart(exById(V.exId).restSec); break;
+    case "timerGo": timerStart(+v); break;
+    case "timerStop": timerStop(); break;
     case "tAdj": T.end += +v * 1000; T.total = Math.max(T.total + +v, 1); if (T.done && T.end > Date.now()) { T.done = false; $("#timer").classList.remove("done"); } timerTick(); break;
     case "tStop": timerStop(); break;
     case "exSettings": sheetExEdit(V.exId, false); break;
@@ -609,7 +613,7 @@ document.addEventListener("click", async e => {
       if (S.exercises.some(x => x.name === name && x.id !== id)) return toast("同じ名前の種目があります");
       const e2 = id ? exById(id) : sheetExEdit._draft;
       Object.assign(e2, { name, categoryId: $("#eCat").value, repMin: +$("#eMin").value || 8, repMax: +$("#eMax").value || 12,
-        incKg: +$("#eIk").value || 2.5, incLbs: +$("#eIl").value || 5, restSec: +$("#eRest").value || 90, barKg: Math.max(0, +$("#eBar").value || 0) });
+        incKg: +$("#eIk").value || 2.5, incLbs: +$("#eIl").value || 5, barKg: Math.max(0, +$("#eBar").value || 0) });
       if (!id && !e2.barKg && /^スミス/.test(name)) e2.barKg = 11.4;
       if (e2.repMin > e2.repMax) [e2.repMin, e2.repMax] = [e2.repMax, e2.repMin];
       if (!id) { S.exercises.push(e2); await save(); closeSheet(); V.exId = e2.id; V.view = "log"; render(); }
