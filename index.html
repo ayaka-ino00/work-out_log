@@ -129,6 +129,7 @@ h3{margin:18px 0 6px;font-size:15px;color:var(--sub);font-weight:600}
 <script>
 "use strict";
 /* ========= constants & helpers ========= */
+const APP_VERSION = "2026-12-08.8";
 const LB = 0.45359237;
 const DB_NAME = "kintore-log", STORE = "kv", KEY = "state";
 const $ = (s, el=document) => el.querySelector(s);
@@ -385,6 +386,7 @@ function renderData(){
     <h3>種目とカテゴリ</h3>
     <button class="btn" data-act="manage">種目・カテゴリを管理</button>
     <h3>保存</h3>
+    <div class="card muted">アプリのバージョン：${APP_VERSION}</div>
     <div class="card muted" id="persistInfo">データはこのiPhoneの中だけに保存されます。ホーム画面に追加して使ってください。</div>
   </div>`;
   if (navigator.storage?.persisted) navigator.storage.persisted().then(p => { const el = $("#persistInfo"); if (el) el.innerHTML += `<br>永続保存：${p ? "有効" : "未許可（ホーム画面に追加すると有効になりやすくなります）"}`; });
@@ -642,7 +644,15 @@ $("#fileIn").onchange = e => { const f = e.target.files[0]; if (f) doImport(f); 
   if (!S || S.app !== "kintore-log") { S = defaultState(); await save(); }
   else if (migrateState(S)) await save();
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
-  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    // 新しい版があれば自動で切り替える（開いたとき・アプリに戻ったときに確認）
+    const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(reg => {
+      const check = () => reg.update().catch(() => {});
+      check(); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
+    }).catch(() => {});
+  }
   render();
 })();
 </script>
