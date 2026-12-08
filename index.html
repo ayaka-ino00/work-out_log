@@ -53,6 +53,8 @@ header.top{position:sticky;top:env(safe-area-inset-top);z-index:5;background:var
 /* sheet */
 .sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;display:none;padding-top:env(safe-area-inset-top)}
 .sheet.open{display:block}
+/* iOS 26のホーム画面アプリは画面上端の少し下までぼかしがかかるため、見出しをその範囲より下に置く */
+@media (display-mode: standalone){header.top{padding-top:34px}.sheet{padding-top:calc(env(safe-area-inset-top) + 24px)}}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 0;scrollbar-width:none}
 .tab{white-space:nowrap;padding:7px 12px;border-radius:999px;background:var(--panel);font-size:14px}
 .tab.on{background:var(--accent);color:var(--on-accent);font-weight:700}
@@ -151,7 +153,7 @@ h3{margin:18px 0 6px;font-size:15px;color:var(--sub);font-weight:600}
 <script>
 "use strict";
 /* ========= constants & helpers ========= */
-const APP_VERSION = "2026-12-08.19";
+const APP_VERSION = "2026-12-08.20";
 const LB = 0.45359237;
 const DB_NAME = "kintore-log", STORE = "kv", KEY = "state";
 const $ = (s, el=document) => el.querySelector(s);
