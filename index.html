@@ -156,7 +156,7 @@ h3{margin:18px 0 6px;font-size:15px;color:var(--sub);font-weight:600}
 <script>
 "use strict";
 /* ========= constants & helpers ========= */
-const APP_VERSION = "2026-12-08.21";
+const APP_VERSION = "2026-12-09.1";
 const LB = 0.45359237;
 const DB_NAME = "kintore-log", STORE = "kv", KEY = "state";
 const $ = (s, el=document) => el.querySelector(s);
@@ -408,7 +408,7 @@ function renderLog(){
         <div class="field"><label>回数</label><input id="inR" type="number" inputmode="numeric" step="1" value="" placeholder="${hintR}"></div>
       </div>
       <div class="stepper"><button data-act="stepW" data-v="-5">−5</button><button data-act="stepW" data-v="-2.5">−2.5</button><button data-act="stepW" data-v="2.5">+2.5</button><button data-act="stepW" data-v="5">+5</button></div>
-      ${bar ? `<div class="muted small" style="margin-top:8px" id="barInfo"></div>` : ""}
+      <div class="muted small" style="margin-top:8px;min-height:1.5em" id="barInfo"></div>
       <button class="btn primary" style="margin-top:12px" data-act="addSet">${sets.length + 1}セット目を記録</button>
       <div id="tBox" style="margin-top:8px">${timerBtns()}</div>
       ${sets.length ? `<button class="btn finish" style="margin-top:14px" data-act="finish">この種目を終える</button>` : ""}
@@ -419,7 +419,13 @@ function renderLog(){
       ${prHint ? `<div>${prHint}</div>` : ""}
     </div>
   </div>`;
-  if (bar) { const upd = () => { const v = parseFloat($("#inW").value); $("#barInfo").innerHTML = `バー ${fmt(bar,2)}${u} を自動で加算 → 合計 <b>${isNaN(v) ? "—" : fmt(roundW(v + bar, u),2) + u}</b>`; }; $("#inW").oninput = upd; upd(); }
+  { const ou = u === "kg" ? "lbs" : "kg";
+    const conv = w => w > 0 ? `（${fmt(fromKg(toKg(w, u), ou), 1)}${ou}）` : "";
+    const upd = () => { const v = parseFloat($("#inW").value);
+      $("#barInfo").innerHTML = bar
+        ? `バー ${fmt(bar,2)}${u} を自動で加算 → 合計 <b>${isNaN(v) ? "—" : fmt(roundW(v + bar, u),2) + u}</b>${isNaN(v) ? "" : conv(roundW(v + bar, u))}`
+        : isNaN(v) ? "" : v === 0 ? "自重" : `${fmt(v,2)}${u} ＝ <b>${fmt(fromKg(toKg(v, u), ou), 1)}${ou}</b>`; };
+    $("#inW").oninput = upd; upd(); }
 }
 
 function renderData(){
