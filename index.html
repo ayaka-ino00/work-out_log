@@ -5,17 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="筋トレログ">
-<meta name="theme-color" content="#111214">
+<meta name="theme-color" content="#f4f6f6">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>筋トレログ</title>
 <style>
 :root{
-  --bg:#111214; --panel:#1b1d21; --panel2:#24272c; --line:#30343a;
-  --text:#f2f3f5; --sub:#9aa0a8; --accent:#1fc7b6; --accent2:#6ee6d8; --on-accent:#062421;
+  --bg:#f4f6f6; --panel:#ffffff; --panel2:#eef1f2; --line:#dfe4e6;
+  --text:#15191c; --sub:#5f6b72; --accent:#1fc7b6; --accent2:#0b7d72; --on-accent:#062421;
   --good:#7cc4ff; --gold:#ffc23d; --radius:14px;
+  --pr-bg:#fff4d6; --pr-line:#f0d48a; --danger:#c8372d; --rec-line:#9fe0d8;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);
@@ -29,11 +30,12 @@ header.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 8
 .row{display:flex;align-items:center;gap:8px}
 .between{justify-content:space-between}
 .title{font-size:20px;font-weight:700}
-.iconbtn{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--panel);font-size:18px}
+.iconbtn{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;background:var(--panel);font-size:20px;box-shadow:0 1px 3px rgba(20,30,35,.08)}
+.iconbtn svg{width:22px;height:22px}
 .datebar{display:flex;align-items:center;gap:6px;margin-top:8px}
 .datebar .d{flex:1;text-align:center;font-weight:600;position:relative}
 .datebar input[type=date]{position:absolute;inset:0;opacity:0;width:100%}
-.card{background:var(--panel);border-radius:var(--radius);padding:14px;margin:12px 0}
+.card{background:var(--panel);border-radius:var(--radius);padding:14px;margin:12px 0;box-shadow:0 1px 3px rgba(20,30,35,.07)}
 .muted{color:var(--sub);font-size:13px}
 .btn{display:block;width:100%;padding:13px;border-radius:12px;background:var(--panel2);font-weight:600;text-align:center}
 .btn.primary{background:var(--accent);color:var(--on-accent)}
@@ -42,10 +44,10 @@ header.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 8
 .ex-name{font-weight:700;font-size:17px}
 .sets-line{color:var(--sub);font-size:14px;margin-top:4px}
 .badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;margin-left:6px;vertical-align:middle}
-.badge.pr{background:var(--gold);color:#222}
-.badge.up{background:var(--good);color:#06201d}
-.banner{background:#3a2a10;border:1px solid #6b4b14;color:#ffd58a;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:12px}
-.banner button{text-decoration:underline;color:#ffd58a}
+.badge.pr{background:var(--gold);color:#3a2a00}
+.badge.up{background:#d6ecff;color:#0c3d66}
+.banner{background:var(--pr-bg);border:1px solid var(--pr-line);color:#6b4e00;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:12px}
+.banner button{text-decoration:underline;color:#6b4e00;font-weight:600}
 /* sheet */
 .sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;display:none;padding-top:env(safe-area-inset-top)}
 .sheet.open{display:block}
@@ -56,7 +58,7 @@ header.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 8
 .search{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
 /* log */
 .prev .h{font-size:13px;color:var(--sub);margin-bottom:4px}
-.goal{border:1px solid var(--accent);background:#0f2624}
+.goal{border:1px solid var(--accent);background:#e8f8f6}
 .goal .big{font-size:22px;font-weight:800;color:var(--accent2)}
 .stat{display:flex;gap:10px}
 .stat>div{flex:1;background:var(--panel2);border-radius:12px;padding:10px}
@@ -68,7 +70,7 @@ table.sets td.n{color:var(--sub);width:28px}
 table.sets td.del{width:48px;text-align:right;white-space:nowrap}
 .entry{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:end}
 .field label{display:block;font-size:12px;color:var(--sub);margin-bottom:4px}
-.field input{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);font-size:22px;font-weight:700;text-align:center}
+.field input{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:22px;font-weight:700;text-align:center}
 .unit{display:flex;background:var(--panel2);border-radius:12px;overflow:hidden;border:1px solid var(--line)}
 .unit button{padding:14px 10px;font-weight:700;color:var(--sub)}
 .unit button.on{background:var(--accent);color:var(--on-accent)}
@@ -81,15 +83,15 @@ table.sets td.del{width:48px;text-align:right;white-space:nowrap}
 .small{font-size:12px}
 .btn.finish{background:transparent;border:1px solid var(--accent);color:var(--accent2)}
 .card.fin{padding:12px 14px;margin:8px 0}
-.card.fin.pr{background:#2a2410;border:1px solid #5a4614}
+.card.fin.pr{background:var(--pr-bg);border:1px solid var(--pr-line)}
 .cal{padding:10px 12px}
 .cal .iconbtn{width:36px;height:36px}
 .cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
 .cal-w{margin:8px 0 2px;font-size:11px;color:var(--sub)}
-.sun{color:#ff8a8a} .sat{color:#8ab8ff}
+.sun{color:#d14343} .sat{color:#2f6fd6}
 .cal-d{height:42px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:14px;color:var(--sub)}
 .cal-d.has{color:var(--text);font-weight:600;background:var(--panel2)}
-.cal-d.sun{color:#ff8a8a} .cal-d.sat{color:#8ab8ff}
+.cal-d.sun{color:#d14343} .cal-d.sat{color:#2f6fd6}
 .cal-d.today span{border-bottom:2px solid var(--accent)}
 .cal-d.sel{outline:2px solid var(--accent);outline-offset:-2px}
 .cal-d i{display:flex;gap:2px;height:5px}
@@ -99,18 +101,18 @@ table.sets td.del{width:48px;text-align:right;white-space:nowrap}
 .day-h{font-weight:700;font-size:16px}
 .hist-btn{color:var(--accent2);font-size:14px;padding:2px 4px}
 .card.hist{padding:12px 14px;margin:8px 0}
-.card.hist.today{border:1px solid #2c3a39}
-.rec{border:1px solid #2c3a39}
+.card.hist.today{border:1px solid var(--rec-line)}
+.rec{border:1px solid var(--rec-line)}
 .rec-h{font-weight:700;font-size:15px;margin-bottom:4px}
 .mini{color:var(--sub);font-size:13px;display:grid;gap:3px;padding:0 4px 10px}
 .mini b{color:var(--text);font-weight:600}
 .mini .pos{color:var(--accent2)}
 /* timer */
-.timer{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#1f2226;border-top:1px solid var(--line);
+.timer{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#ffffff;border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(20,30,35,.08);
   padding:10px 14px calc(env(safe-area-inset-bottom) + 10px);display:none}
 .timer.on{display:block}
 .timer .t{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;min-width:90px}
-.timer.done{background:#0f3330}
+.timer.done{background:#d6f5f1}
 .timer .bar{height:4px;background:var(--panel2);border-radius:2px;margin-top:8px;overflow:hidden}
 .timer .bar i{display:block;height:100%;background:var(--accent);width:0}
 .fab{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom) + 18px);z-index:10}
@@ -119,7 +121,7 @@ body.timing .fab{bottom:calc(env(safe-area-inset-bottom) + 96px)}
 .set-input{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel2)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);z-index:50;
-  background:#2b2f35;padding:10px 16px;border-radius:12px;font-size:14px;display:none;max-width:90%}
+  background:#22282c;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;display:none;max-width:90%}
 textarea{width:100%;min-height:160px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px;font-size:13px}
 h3{margin:18px 0 6px;font-size:15px;color:var(--sub);font-weight:600}
 </style>
@@ -147,7 +149,7 @@ h3{margin:18px 0 6px;font-size:15px;color:var(--sub);font-weight:600}
 <script>
 "use strict";
 /* ========= constants & helpers ========= */
-const APP_VERSION = "2026-12-08.13";
+const APP_VERSION = "2026-12-08.14";
 const LB = 0.45359237;
 const DB_NAME = "kintore-log", STORE = "kv", KEY = "state";
 const $ = (s, el=document) => el.querySelector(s);
@@ -300,7 +302,7 @@ function renderDay(){
   }).join("");
   $("#app").innerHTML = `
   <header class="top"><div class="wrap">
-    <div class="row between"><div class="title">筋トレログ</div><button class="iconbtn" data-act="goData" aria-label="データ">⚙︎</button></div>
+    <div class="row between"><div class="title">筋トレログ</div><button class="iconbtn" data-act="goData" aria-label="設定とデータ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
   </div></header>
   <div class="wrap">
     ${calendarHtml()}
@@ -309,13 +311,13 @@ function renderDay(){
       ${V.date !== todayStr() ? `<button class="hist-btn" data-act="goToday">今日へ</button>` : ""}
     </div>
     ${needBackup ? `<div class="banner">${daysSince === null ? "まだバックアップがありません。" : `最後のバックアップから${daysSince}日たっています。`} <button data-act="backup">今すぐ書き出す</button></div>` : ""}
-    ${logs.length ? (prCount ? `<div class="card" style="background:#2a2410"><b>${V.date === todayStr() ? "今日" : "この日"}の記録更新：${prCount}種目</b></div>` : "") + items
+    ${logs.length ? (prCount ? `<div class="card" style="background:var(--pr-bg)"><b>${V.date === todayStr() ? "今日" : "この日"}の記録更新：${prCount}種目</b></div>` : "") + items
       : `<div class="card muted" style="text-align:center;padding:30px 14px">この日の記録はまだありません</div>`}
   </div>
-  <div class="fab"><button class="btn primary" style="padding:14px 20px;border-radius:999px;box-shadow:0 6px 20px #0008" data-act="pick">＋ 種目を追加</button></div>`;
+  <div class="fab"><button class="btn primary" style="padding:14px 20px;border-radius:999px;box-shadow:0 6px 18px rgba(20,30,35,.22)" data-act="pick">＋ 種目を追加</button></div>`;
 }
-const CAT_COLORS = { "胸": "#ff8fa3", "背中": "#7cc4ff", "脚": "#ffc23d", "肩": "#b69cff", "腕": "#6ee6d8", "腹": "#9be37a" };
-const catColor = name => CAT_COLORS[name] || "#9aa0a8";
+const CAT_COLORS = { "胸": "#ef5b7a", "背中": "#3b8fe0", "脚": "#f0a400", "肩": "#8c6be0", "腕": "#17a89a", "腹": "#5fb83a" };
+const catColor = name => CAT_COLORS[name] || "#8a949a";
 function calendarHtml(){
   const ym = V.calMonth || V.date.slice(0, 7); V.calMonth = ym;
   const [y, m] = ym.split("-").map(Number);
@@ -378,7 +380,7 @@ function renderLog(){
     <div class="row between">
       <button class="iconbtn" data-act="back">‹</button>
       <div style="text-align:center;flex:1"><div class="title" style="font-size:18px">${esc(ex.name)}</div><div class="muted">${dateJa(V.date)}</div></div>
-      <button class="iconbtn" data-act="exSettings">⚙︎</button>
+      <button class="iconbtn" data-act="exSettings" aria-label="種目の設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
   </div></header>
   <div class="wrap">
@@ -444,7 +446,7 @@ function renderData(){
         <div>連携中 <span class="muted small">（記録するたびに自動で送信）</span></div>
         <div class="muted small" id="syncStatus" style="margin-top:4px">${syncStatusHtml()}</div>
         <div class="grid2" style="margin-top:10px"><button class="btn" data-act="syncNow">今すぐ送る</button><button class="btn" data-act="syncFull">全件を送り直す</button></div>
-        <button class="btn" style="margin-top:8px;color:#ff8a7a" data-act="syncOff">連携を解除</button>
+        <button class="btn" style="margin-top:8px;color:var(--danger)" data-act="syncOff">連携を解除</button>
       </div>`
     : `<div class="card">
         <div class="muted small">GoogleスプレッドシートのApps ScriptのURL（https://script.google.com/…/exec）を貼り付けると、記録が自動でシートにも保存されます。</div>
@@ -502,7 +504,7 @@ function sheetExEdit(id, isNew){
       </div>
     </div>
     <button class="btn primary" data-act="saveEx" data-id="${id || ""}">保存</button>
-    ${!isNew ? `<button class="btn" style="margin-top:8px;color:#ff8a7a" data-act="delEx" data-id="${id}">この種目を削除</button>` : ""}`);
+    ${!isNew ? `<button class="btn" style="margin-top:8px;color:var(--danger)" data-act="delEx" data-id="${id}">この種目を削除</button>` : ""}`);
   sheetExEdit._draft = e;
 }
 
@@ -579,7 +581,7 @@ function sheetEditSet(i){
       <div class="field"><label>単位</label><select class="set-input" id="sU"><option ${s.u === "kg" ? "selected" : ""}>kg</option><option ${s.u === "lbs" ? "selected" : ""}>lbs</option></select></div>
     </div></div>
     <button class="btn primary" data-act="saveSet" data-i="${i}">保存</button>
-    <button class="btn" style="margin-top:8px;color:#ff8a7a" data-act="delSet" data-i="${i}">このセットを削除</button>`);
+    <button class="btn" style="margin-top:8px;color:var(--danger)" data-act="delSet" data-i="${i}">このセットを削除</button>`);
 }
 
 /* ========= export / import ========= */
@@ -689,7 +691,7 @@ async function syncNow(manual){
 function syncStatusHtml(){
   const sy = ensureSync(); if (!sy.url) return "";
   const n = syncPending();
-  return `${syncing ? "送信中…" : n ? `未送信 ${n}件` : "すべて送信済み"} · 最終同期 ${sy.last ? new Date(sy.last).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "まだ"}${sy.error ? `<br><span style="color:#ff8a7a">エラー：${esc(sy.error)}</span>` : ""}`;
+  return `${syncing ? "送信中…" : n ? `未送信 ${n}件` : "すべて送信済み"} · 最終同期 ${sy.last ? new Date(sy.last).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "まだ"}${sy.error ? `<br><span style="color:var(--danger)">エラー：${esc(sy.error)}</span>` : ""}`;
 }
 function syncStatusUpdate(){ const el = $("#syncStatus"); if (el) el.innerHTML = syncStatusHtml(); }
 
