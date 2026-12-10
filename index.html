@@ -156,7 +156,7 @@ h3{margin:18px 0 6px;font-size:15px;color:var(--sub);font-weight:600}
 <script>
 "use strict";
 /* ========= constants & helpers ========= */
-const APP_VERSION = "2026-12-09.1";
+const APP_VERSION = "2026-12-10.1";
 const LB = 0.45359237;
 const DB_NAME = "kintore-log", STORE = "kv", KEY = "state";
 const $ = (s, el=document) => el.querySelector(s);
@@ -405,7 +405,7 @@ function renderLog(){
       <div class="entry" style="margin-top:${sets.length ? 14 : 4}px">
         <div class="field"><label>${bar ? "プレート" : "重量（0で自重）"}</label><input id="inW" type="number" inputmode="decimal" step="any" value="${defW === "" ? "" : fmt(Math.max(0, roundW(+defW - bar, u)),2)}"></div>
         <div class="unit"><button data-act="unit" data-v="kg" class="${u === "kg" ? "on" : ""}">kg</button><button data-act="unit" data-v="lbs" class="${u === "lbs" ? "on" : ""}">lbs</button></div>
-        <div class="field"><label>回数</label><input id="inR" type="number" inputmode="numeric" step="1" value="" placeholder="${hintR}"></div>
+        <div class="field"><label>回数</label><input id="inR" type="number" inputmode="numeric" step="1" value="" data-hint="${hintR}"></div>
       </div>
       <div class="stepper"><button data-act="stepW" data-v="-5">−5</button><button data-act="stepW" data-v="-2.5">−2.5</button><button data-act="stepW" data-v="2.5">+2.5</button><button data-act="stepW" data-v="5">+5</button></div>
       <div class="muted small" style="margin-top:8px;min-height:1.5em" id="barInfo"></div>
@@ -757,7 +757,7 @@ document.addEventListener("click", async e => {
       const ex = exById(V.exId), bOld = barIn(ex, old), bNew = barIn(ex, v);
       render(); if (!isNaN(w) && old !== v) { $("#inW").value = fmt(Math.max(0, roundW(fromKg(toKg(w + bOld, old), v) - bNew, v)), 2); $("#inW").oninput && $("#inW").oninput(); } $("#inR").value = r; break; }
     case "stepW": { const inp = $("#inW"); inp.value = fmt(Math.max(0, (parseFloat(inp.value) || 0) + +v), 2); inp.oninput && inp.oninput(); break; }
-    case "stepR": { const inp = $("#inR"); inp.value = Math.max(1, (parseInt(inp.value) || parseInt(inp.placeholder) || 0) + (inp.value ? +v : 0)); break; }
+    case "stepR": { const inp = $("#inR"); inp.value = Math.max(1, (parseInt(inp.value) || parseInt(inp.dataset.hint) || 0) + (inp.value ? +v : 0)); break; }
     case "addSet": {
       unlockAudio();
       const u = V.unitDraft || displayUnit(V.exId, V.date), plates = parseFloat($("#inW").value), r = parseInt($("#inR").value);
