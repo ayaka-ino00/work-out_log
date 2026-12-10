@@ -156,7 +156,7 @@ h3{margin:18px 0 6px;font-size:15px;color:var(--sub);font-weight:600}
 <script>
 "use strict";
 /* ========= constants & helpers ========= */
-const APP_VERSION = "2026-12-10.2";
+const APP_VERSION = "2026-12-10.3";
 const LB = 0.45359237;
 const DB_NAME = "kintore-log", STORE = "kv", KEY = "state";
 const $ = (s, el=document) => el.querySelector(s);
@@ -265,8 +265,8 @@ function setFlags(exId, date){
 }
 function bestRm(exId, date){ return logsOfEx(exId).filter(l => l.date < date).flatMap(l => l.sets).reduce((m, s) => Math.max(m, rm(toKg(s.w, s.u), s.reps)), 0); }
 /* ダブルプログレッション */
-// 目安は「前回」ではなく直近3回のうち一番よかった回を基準にする（疲れて落ちた日に引っぱられないように）
-const SUG_LOOKBACK = 3;
+// 目安は「前回」ではなく直近5回のうち一番よかった回を基準にする（疲れて落ちた日に引っぱられないように）
+const SUG_LOOKBACK = 5;
 function sessionTop(l){
   const topKg = Math.max(...l.sets.map(s => toKg(s.w, s.u)));
   const top = l.sets.filter(s => sameKg(toKg(s.w, s.u), topKg));
