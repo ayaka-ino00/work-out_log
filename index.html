@@ -156,7 +156,7 @@ h3{margin:18px 0 6px;font-size:15px;color:var(--sub);font-weight:600}
 <script>
 "use strict";
 /* ========= constants & helpers ========= */
-const APP_VERSION = "2026-12-10.1";
+const APP_VERSION = "2026-12-10.2";
 const LB = 0.45359237;
 const DB_NAME = "kintore-log", STORE = "kv", KEY = "state";
 const $ = (s, el=document) => el.querySelector(s);
@@ -265,18 +265,25 @@ function setFlags(exId, date){
 }
 function bestRm(exId, date){ return logsOfEx(exId).filter(l => l.date < date).flatMap(l => l.sets).reduce((m, s) => Math.max(m, rm(toKg(s.w, s.u), s.reps)), 0); }
 /* ダブルプログレッション */
+// 目安は「前回」ではなく直近3回のうち一番よかった回を基準にする（疲れて落ちた日に引っぱられないように）
+const SUG_LOOKBACK = 3;
+function sessionTop(l){
+  const topKg = Math.max(...l.sets.map(s => toKg(s.w, s.u)));
+  const top = l.sets.filter(s => sameKg(toKg(s.w, s.u), topKg));
+  return { l, topKg, top, minR: Math.min(...top.map(s => s.reps)) };
+}
 function suggestion(exId, date){
-  const ex = exById(exId), p = prevLog(exId, date); if (!p) return null;
+  const ex = exById(exId), recent = logsOfEx(exId).filter(l => l.date < date).slice(-SUG_LOOKBACK); if (!recent.length) return null;
+  const b = recent.map(sessionTop).reduce((a, c) => c.topKg > a.topKg + 1e-9 || (sameKg(c.topKg, a.topKg) && c.minR >= a.minR) ? c : a);
   const u = displayUnit(exId, date);
-  const topKg = Math.max(...p.sets.map(s => toKg(s.w, s.u)));
-  const top = p.sets.filter(s => sameKg(toKg(s.w, s.u), topKg));
-  const w = fromKg(topKg, u);
+  const { topKg, top, minR } = b, w = fromKg(topKg, u);
+  const isPrev = b.l === recent[recent.length - 1];
+  const src = isPrev ? "前回" : `直近${recent.length}回で最高の${dateJa(b.l.date)}`;
   if (top.every(s => s.reps >= ex.repMax)) {
     const inc = u === "lbs" ? ex.incLbs : ex.incKg;
-    return { w: roundW(w + inc, u), u, reps: ex.repMin, kind: "up", why: `前回 ${wTxt(roundW(w,u),u)} で全セット${ex.repMax}回に到達` };
+    return { w: roundW(w + inc, u), u, reps: ex.repMin, kind: "up", why: `${src} ${wTxt(roundW(w,u),u)} で全セット${ex.repMax}回に到達` };
   }
-  const minR = Math.min(...top.map(s => s.reps));
-  return { w: roundW(w, u), u, reps: Math.min(minR + 1, ex.repMax), kind: "reps", why: `前回 ${wTxt(roundW(w,u),u)} × 最少${minR}回 → 各セット+1回を目標` };
+  return { w: roundW(w, u), u, reps: Math.min(minR + 1, ex.repMax), kind: "reps", why: `${src} ${wTxt(roundW(w,u),u)} × 最少${minR}回 → 各セット+1回を目標` };
 }
 function roundW(w, u){ return u === "lbs" ? Math.round(w * 2) / 2 : Math.round(w * 100) / 100; }
 const wTxt = (w, u, sp="") => w === 0 ? "自重" : `${fmt(w,2)}${sp}${u}`;
